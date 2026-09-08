@@ -2032,6 +2032,13 @@ sub ParsePlotData {
             }
             elsif ($attribute =~ /^Width$/i) {
                 $width = &Normalize($attrvalue);
+                if ($width < 0) {
+                    &Error(
+                        "PlotData invalid. Attribute '$attribute' cannot be negative."
+                    );
+                    &GetData;
+                    next PlotData;
+                }
                 if ($width > $MaxBarWidth) { $MaxBarWidth = $width; }
             }
             elsif ($attribute =~ /^FontSize$/i) {
@@ -4288,10 +4295,10 @@ sub PlotBars {
     while ($#PlotBarsNow >= 0) {
         undef @PlotBarsLater;
 
-        my $maxwidth = 0;
+        my $maxwidth;
         foreach my $entry (@PlotBarsNow) {
             my ($width) = split(",", $entry);
-            if ($width > $maxwidth) { $maxwidth = $width; }
+            if (!defined($maxwidth) || $width > $maxwidth) { $maxwidth = $width; }
         }
 
         $script .= "#proc getdata\n";
