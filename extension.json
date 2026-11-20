@@ -45,14 +45,8 @@
 		"TimelineFontFile": {
 			"value": "FreeSans"
 		},
-		"TimelineFontDirectory": {
-			"value": false
-		},
 		"TimelineFileBackend": {
 			"value": ""
-		},
-		"TimelineRsvgCommand": {
-			"value": "/usr/bin/rsvg-convert"
 		}
 	},
 	"manifest_version": 2

@@ -1,10 +1,11 @@
 <?php
 /**
- * Render an EasyTimeline: reads ./file, writes file.png, file.svg, file.map or file.err.
+ * Render an EasyTimeline: reads ./file, writes file.svg and file.map, or file.err.
  *
- * Usage: php EasyTimeline.php <article path> <font name> <svg only: yes|no>
+ * Usage: php EasyTimeline.php <article path> <font name>
  *
- * libgd looks up the font in GDFONTPATH. The SVG width and height are printed on stdout.
+ * The font name is the font family of the SVG text. The SVG width and height are printed
+ * on stdout.
  */
 
 namespace MediaWiki\Extension\Timeline\Render;
@@ -33,7 +34,7 @@ const EXIT_INTERNAL = 70;
 const MAX_SVG_SIZE = 5 * 1024 * 1024;
 
 // Largest width and height of the SVG in pixels. SvgCanvas crops the SVG to the image, which
-// is at most 1600x2000, so this is a second check. rsvg-convert makes a PNG of this size.
+// is at most 1600x2000, so this is a second check.
 const MAX_SVG_PIXELS = 10000;
 // Largest area of the SVG in pixels. The largest image has 3.2 million.
 const MAX_SVG_AREA = 16000000;
@@ -56,21 +57,15 @@ function internalError( string $reason ): never {
 	exit( EXIT_INTERNAL );
 }
 
-[ , $articlePath, $fontName, $svgOnly ] = $argv + [ '', '/$1', 'FreeSans', 'no' ];
+[ , $articlePath, $fontName ] = $argv + [ '', '/$1', 'FreeSans' ];
 $source = file_get_contents( 'file' );
-// With svg only, rsvg-convert makes the PNG and the PNG of this script is not used.
-if ( $svgOnly !== 'yes' && !PngCanvas::hasFont( $fontName ) ) {
-	internalError( 'libgd cannot use the font: it is not in GDFONTPATH, its name is a full path, or '
-		. 'the gd extension has no FreeType support. The PNG would have no text.' );
-}
-$compiler = new Compiler( $articlePath, $svgOnly === 'yes' );
+$compiler = new Compiler( $articlePath );
 try {
 	$scripts = $compiler->compile( $source === false ? '' : $source );
 
-	$svg = new SvgCanvas( $scripts['svgMap'] );
+	$svg = new SvgCanvas( false );
 	( new Plotter( $svg, $fontName ) )->run( $scripts['svg'] );
-	// MediaWiki checks the SVG like an upload and stores it, so bound its size like that of the PNG.
-	// Before the PNG: a timeline over a limit does not get one.
+	// MediaWiki checks the SVG like an upload and stores it, so bound its size.
 	$svgText = $compiler->fixSvg( $svg->result() );
 	if ( strlen( $svgText ) > MAX_SVG_SIZE ) {
 		$compiler->fail( 'Output SVG size exceeds ' . ( MAX_SVG_SIZE >> 20 ) . " MB. Image deleted.\n" );
@@ -87,20 +82,12 @@ try {
 	if ( (float)$size[1] * (float)$size[2] > MAX_SVG_AREA ) {
 		$compiler->fail( 'Output SVG has more than ' . ( MAX_SVG_AREA / 1000000 ) . " megapixels. Image deleted.\n" );
 	}
-	$png = new PngCanvas( $scripts['pngMap'] );
-	( new Plotter( $png, $fontName ) )->run( $scripts['png'] );
 
-	$image = $png->result();
-	if ( $image !== null && strlen( $image ) > 500 * 1024 ) {
-		$compiler->fail( "Output image size exceeds 500 K. Image deleted.\n"
-			. "Run with option -b (bypass checks) when this is correct.\n" );
-	}
-	if ( $image !== null ) {
-		file_put_contents( 'file.png', $image );
-	}
-	$map = $png->map();
-	if ( $map !== null ) {
-		file_put_contents( 'file.map', Compiler::fixMap( $map ) );
+	$map = new MapCanvas( $scripts['hasMap'] );
+	( new Plotter( $map, $fontName ) )->run( $scripts['map'] );
+	// Only a timeline with links has an image map
+	if ( $map->map() !== null ) {
+		file_put_contents( 'file.map', Compiler::fixMap( $map->map() ) );
 	}
 	file_put_contents( 'file.svg', $svgText );
 	echo (int)$size[1] . ' ' . (int)$size[2] . "\n";

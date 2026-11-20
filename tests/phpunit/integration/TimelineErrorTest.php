@@ -23,8 +23,8 @@ class TimelineErrorTest extends MediaWikiIntegrationTestCase {
 
 	private const REPORT_START = "<p>EasyTimeline 1.90</p><p><b>Timeline generation failed: 1 error found</b></p>\n";
 
-	/** Message timeline-rsvg-error */
-	private const RSVG_ERROR = 'Unable to convert SVG to PNG';
+	/** Message timeline-error-internal */
+	private const INTERNAL_ERROR = 'The renderer stopped because of an internal error';
 
 	/** Message timeline-compilererr */
 	private const COMPILER_ERROR = 'Unable to compile EasyTimeline input';
@@ -71,56 +71,51 @@ class TimelineErrorTest extends MediaWikiIntegrationTestCase {
 	}
 
 	public function testScriptOutputIsShownAsText(): void {
-		// rsvg-convert quotes the SVG in its errors
+		// PHP can quote the timeline in its errors
 		$html = $this->getException( 'throwCompileException',
-			"Error reading SVG: {{lc:MARKER}} <b>\nmw-msg:\ttimeline-rsvg-error\n" )->getHtml();
+			"PHP Warning: {{lc:MARKER}} <b>\nmw-msg:\ttimeline-error-internal\n" )->getHtml();
 		$this->assertStringNotContainsString( 'marker', $html );
-		$this->assertStringContainsString( "Error reading SVG: {{lc:MARKER}} &lt;b>\n</pre>", $html );
-		$this->assertStringContainsString( self::RSVG_ERROR, $html );
+		$this->assertStringContainsString( "PHP Warning: {{lc:MARKER}} &lt;b>\n</pre>", $html );
+		$this->assertStringContainsString( self::INTERNAL_ERROR, $html );
 	}
 
 	public function testLongScriptOutputIsCut(): void {
 		$html = $this->getException( 'throwCompileException',
-			str_repeat( 'y', 70000 ) . "MARKER\nmw-msg:\ttimeline-rsvg-error\n" )->getHtml();
+			str_repeat( 'y', 70000 ) . "MARKER\nmw-msg:\ttimeline-error-internal\n" )->getHtml();
 		$this->assertStringNotContainsString( 'MARKER', $html );
 		$this->assertStringContainsString( "yyyy\n...</pre>", $html );
-		$this->assertStringContainsString( self::RSVG_ERROR, $html );
+		$this->assertStringContainsString( self::INTERNAL_ERROR, $html );
 	}
 
 	public function testMessageLineFromOtherOutputIsNotUsed(): void {
-		// The first line is as rsvg-convert prints it for a namespace URI with a line feed
-		// and tabs. The last line is the one of renderTimeline.sh.
+		// The first line is as PHP can print a quote of the timeline with a line feed and
+		// tabs. The last line is the one of renderTimeline.sh.
 		$html = $this->getException( 'throwCompileException',
-			"Error reading SVG: 'x\n"
-			. "mw-msg:\ttimeline-compilererr\tparam{{lc:MARKER}}' is not a valid URI\n"
-			. "mw-msg:\ttimeline-rsvg-error\n" )->getHtml();
-		$this->assertStringContainsString( self::RSVG_ERROR, $html );
+			"PHP Warning: 'x\n"
+			. "mw-msg:\ttimeline-compilererr\tparam{{lc:MARKER}}' is not valid\n"
+			. "mw-msg:\ttimeline-error-internal\n" )->getHtml();
+		$this->assertStringContainsString( self::INTERNAL_ERROR, $html );
 		$this->assertStringNotContainsString( self::COMPILER_ERROR, $html );
 		$this->assertStringNotContainsString( 'MARKER', $html );
 		$this->assertStringNotContainsString( 'marker', $html );
-		$this->assertStringContainsString( "Error reading SVG: 'x\n</pre>", $html );
+		$this->assertStringContainsString( "PHP Warning: 'x\n</pre>", $html );
 	}
 
 	public static function provideScriptOutput(): iterable {
 		yield 'no message line' => [ "330 160\n", null, "330 160\n" ];
 		yield 'message line' => [
-			"rsvg: error\nmw-msg:\ttimeline-rsvg-error\n",
-			'timeline-rsvg-error',
-			"rsvg: error\n",
-		];
-		yield 'message line of an internal error' => [
 			"reason\nmw-msg:\ttimeline-error-internal\n",
 			'timeline-error-internal',
 			"reason\n",
 		];
 		yield 'last message line is used' => [
-			"mw-msg:\ttimeline-compilererr\nrsvg: error\nmw-msg:\ttimeline-rsvg-error\n",
-			'timeline-rsvg-error',
-			"rsvg: error\n",
+			"mw-msg:\tmainpage\nreason\nmw-msg:\ttimeline-error-internal\n",
+			'timeline-error-internal',
+			"reason\n",
 		];
 		yield 'params are not used' => [
-			"mw-msg:\ttimeline-rsvg-error\t{{lc:MARKER}}\tsecond\n",
-			'timeline-rsvg-error',
+			"mw-msg:\ttimeline-error-internal\t{{lc:MARKER}}\tsecond\n",
+			'timeline-error-internal',
 			'',
 		];
 		yield 'unknown message' => [
@@ -129,9 +124,9 @@ class TimelineErrorTest extends MediaWikiIntegrationTestCase {
 			'',
 		];
 		yield 'not at the start of a line' => [
-			" mw-msg:\ttimeline-rsvg-error\n",
+			" mw-msg:\ttimeline-error-internal\n",
 			null,
-			" mw-msg:\ttimeline-rsvg-error\n",
+			" mw-msg:\ttimeline-error-internal\n",
 		];
 	}
 
@@ -181,8 +176,7 @@ class TimelineErrorTest extends MediaWikiIntegrationTestCase {
 		$class->setStaticPropertyValue( 'backend', $backend );
 		try {
 			$class->getMethod( 'renderTimeline' )->invoke( null, 'source', [
-				'font' => [ 'dir' => false, 'file' => 'FreeSans' ],
-				'createSvg' => false,
+				'font' => 'FreeSans',
 				'pathPrefix' => 'mwstore://timeline/out/file',
 			] );
 		} finally {
@@ -203,7 +197,6 @@ class TimelineErrorTest extends MediaWikiIntegrationTestCase {
 
 	public static function provideOutputFiles(): iterable {
 		yield 'SVG' => [ 'svg' ];
-		yield 'PNG' => [ 'png' ];
 		yield 'map' => [ 'map' ];
 	}
 
@@ -211,7 +204,7 @@ class TimelineErrorTest extends MediaWikiIntegrationTestCase {
 	 * @dataProvider provideOutputFiles
 	 */
 	public function testTooLargeOutputFileIsNotStored( string $ext ): void {
-		$this->overrideConfigValue( MainConfigNames::FileExtensions, [ 'png', 'svg' ] );
+		$this->overrideConfigValue( MainConfigNames::FileExtensions, [ 'svg' ] );
 		// The SVG is valid in each case: only the size is wrong
 		$files = [ 'file.svg' => $this->newSvgFile() ];
 		$files["file.$ext"] = $this->newSvgFile( 5 * 1024 * 1024 );
@@ -224,7 +217,7 @@ class TimelineErrorTest extends MediaWikiIntegrationTestCase {
 	}
 
 	public function testOutputFilesAreStored(): void {
-		$this->overrideConfigValue( MainConfigNames::FileExtensions, [ 'png', 'svg' ] );
+		$this->overrideConfigValue( MainConfigNames::FileExtensions, [ 'svg' ] );
 		$svgFile = $this->newSvgFile();
 		$backend = $this->renderWithOutputFiles( [ 'file.svg' => $svgFile, 'file.map' => $svgFile ] );
 		$this->assertSame( filesize( $svgFile ),

@@ -27,18 +27,17 @@ class Timeline implements ParserFirstCallInitHook {
 	/**
 	 * Bump when some change requires re-rendering all timelines
 	 */
-	private const int CACHE_VERSION = 3;
+	private const int CACHE_VERSION = 4;
 
 	/** Bytes of file.err, and of the output of the script, that are shown */
 	private const int MAX_ERROR_SIZE = 64 * 1024;
 
-	/** Largest file.svg, file.png or file.map that is verified and stored, in bytes */
+	/** Largest file.svg or file.map that is verified and stored, in bytes */
 	private const int MAX_OUTPUT_SIZE = 5 * 1024 * 1024;
 
 	/** Messages that scripts/renderTimeline.sh names in its "mw-msg:" line */
 	private const array SCRIPT_MESSAGES = [
 		'timeline-error-internal',
-		'timeline-rsvg-error',
 	];
 
 	private static ?FileBackend $backend = null;
@@ -66,9 +65,7 @@ class Timeline implements ParserFirstCallInitHook {
 
 		$parser->addTrackingCategory( 'timeline-tracking-category' );
 
-		$createSvg = ( $args['method'] ?? null ) === 'svg2png';
 		$options = [
-			'createSvg' => $createSvg,
 			'font' => self::determineFont( $args['font'] ?? '' ),
 		];
 		if ( $timelinesrc === null ) {
@@ -92,7 +89,7 @@ class Timeline implements ParserFirstCallInitHook {
 			'pathPrefix' => $pathPrefix,
 		];
 
-		$exists = $backend->fileExists( [ 'src' => "{$pathPrefix}.png" ] );
+		$exists = $backend->fileExists( [ 'src' => "{$pathPrefix}.svg" ] );
 		if ( !$exists ) {
 			try {
 				self::renderTimeline( $timelinesrc, $options );
@@ -103,28 +100,28 @@ class Timeline implements ParserFirstCallInitHook {
 			}
 		}
 
-		$map = Html::rawElement(
-			'map',
-			[ 'name' => "timeline_{$hash}" ],
-			str_replace(
-				' >',
-				' />',
-				$backend->getFileContents( [ 'src' => "{$pathPrefix}.map" ] )
-			)
-		);
-		try {
-			$map = self::fixMap( $map );
-		} catch ( TimelineException $e ) {
-			// TODO: add error tracking category
-			self::recordError( $e );
-			return $e->getHtml();
+		// The links of an SVG in an <img> do not work: an image map has them
+		$map = '';
+		$mapContents = $backend->getFileContents( [ 'src' => "{$pathPrefix}.map" ] );
+		if ( is_string( $mapContents ) && trim( $mapContents ) !== '' ) {
+			try {
+				$map = self::fixMap( Html::rawElement(
+					'map',
+					[ 'name' => "timeline_{$hash}" ],
+					str_replace( ' >', ' />', $mapContents )
+				) );
+			} catch ( TimelineException $e ) {
+				// TODO: add error tracking category
+				self::recordError( $e );
+				return $e->getHtml();
+			}
 		}
 
 		$img = Html::element(
 			'img',
 			[
-				'usemap' => "#timeline_{$hash}",
-				'src' => "{$wgUploadPath}/timeline/{$hash}.png",
+				'usemap' => $map === '' ? false : "#timeline_{$hash}",
+				'src' => "{$wgUploadPath}/timeline/{$hash}.svg",
 			]
 		);
 		return Html::rawElement(
@@ -139,7 +136,7 @@ class Timeline implements ParserFirstCallInitHook {
 	 *
 	 * A temporary factory directory is created to store things while they're
 	 * being made. The renderTimeline.sh script is invoked via BoxedCommand
-	 * which calls EasyTimeline.php (and rsvg-convert for method=svg2png).
+	 * which calls EasyTimeline.php.
 	 *
 	 * The rendered timeline is saved in the file backend using the provided
 	 * 'pathPrefix'.
@@ -150,7 +147,7 @@ class Timeline implements ParserFirstCallInitHook {
 	 * @throws TimelineException
 	 */
 	private static function renderTimeline( string $timelinesrc, array $options ): void {
-		global $wgArticlePath, $wgTmpDirectory, $wgShellboxShell, $wgTimelineRsvgCommand, $wgPhpCli;
+		global $wgArticlePath, $wgTmpDirectory, $wgShellboxShell, $wgPhpCli;
 
 		/* temporary working directory to use */
 		$fuzz = md5( (string)mt_rand() );
@@ -162,12 +159,6 @@ class Timeline implements ParserFirstCallInitHook {
 			self::eraseDirectory( $factoryDirectory );
 		} );
 
-		$env = [];
-		// Set font directory if configured
-		if ( $options['font']['dir'] !== false ) {
-			$env['GDFONTPATH'] = $options['font']['dir'];
-		}
-
 		$command = self::boxedCommand()
 			->routeName( 'easytimeline' )
 			->params(
@@ -176,7 +167,6 @@ class Timeline implements ParserFirstCallInitHook {
 			)
 			->inputFileFromString( 'file', $timelinesrc )
 			// Save these as files
-			->outputFileToFile( 'file.png', "$factoryDirectory/file.png" )
 			->outputFileToFile( 'file.svg', "$factoryDirectory/file.svg" )
 			->outputFileToFile( 'file.map', "$factoryDirectory/file.map" )
 			// Save error text in memory
@@ -184,11 +174,9 @@ class Timeline implements ParserFirstCallInitHook {
 			->includeStderr()
 			->environment( [
 				'ET_ARTICLEPATH' => MediaWikiServices::getInstance()->getUrlUtils()->expand( $wgArticlePath ) ?? '',
-				'ET_FONTFILE' => $options['font']['file'],
+				'ET_FONTFILE' => $options['font'],
 				'ET_PHP' => $wgPhpCli,
-				'ET_RSVG' => $wgTimelineRsvgCommand,
-				'ET_SVG' => $options['createSvg'] ? 'yes' : 'no',
-			] + $env );
+			] );
 		self::addScript( $command, 'renderTimeline.sh' );
 		self::addScript( $command, 'EasyTimeline.php' );
 		// Shellbox makes "scriptslib" for the directory of "scripts/lib/X.php" and cannot
@@ -213,7 +201,7 @@ class Timeline implements ParserFirstCallInitHook {
 		$svgFile = "{$factoryDirectory}/file.svg";
 		// verifyUpload() reads the whole file on this server, and the files are stored: do not
 		// do that for an output that no real timeline has (the renderer has this limit for the SVG).
-		foreach ( [ 'svg', 'png', 'map' ] as $ext ) {
+		foreach ( [ 'svg', 'map' ] as $ext ) {
 			$file = "{$factoryDirectory}/file.$ext";
 			$size = is_file( $file ) ? filesize( $file ) : false;
 			if ( $size !== false && $size > self::MAX_OUTPUT_SIZE ) {
@@ -258,8 +246,8 @@ class Timeline implements ParserFirstCallInitHook {
 		$ops = [];
 		$backend = self::getBackend();
 		$backend->prepare( [ 'dir' => dirname( $pathPrefix ) ] );
-		// Save .map, .png, .svg files
-		foreach ( [ 'map', 'png', 'svg' ] as $ext ) {
+		// Save .map, .svg files
+		foreach ( [ 'map', 'svg' ] as $ext ) {
 			if ( $result->wasReceived( "file.$ext" ) ) {
 				$op = [
 					'op'  => 'store',
@@ -327,27 +315,20 @@ class Timeline implements ParserFirstCallInitHook {
 	}
 
 	/**
-	 * Given a user's input of font, identify the font
-	 * directory and font path that should be set
+	 * Given a user's input of font, identify the font family of the SVG text
 	 *
 	 * @param string $input
-	 * @return array with 'dir', 'file' keys. Note that 'dir' might be false.
+	 * @return string the name of the font file, which is the font family
 	 */
-	private static function determineFont( string $input ): array {
-		global $wgTimelineFonts, $wgTimelineFontFile, $wgTimelineFontDirectory;
+	private static function determineFont( string $input ): string {
+		global $wgTimelineFonts, $wgTimelineFontFile;
 		// Try the user-specified font, if invalid, use "default"
 		$fullPath = $wgTimelineFonts[$input] ?? $wgTimelineFonts['default'] ?? false;
 		if ( $fullPath !== false ) {
-			return [
-				'dir' => dirname( $fullPath ),
-				'file' => basename( $fullPath ),
-			];
+			return basename( $fullPath );
 		}
 		// Try using deprecated globals
-		return [
-			'dir' => $wgTimelineFontDirectory,
-			'file' => $wgTimelineFontFile,
-		];
+		return $wgTimelineFontFile;
 	}
 
 	/**
@@ -442,7 +423,7 @@ class Timeline implements ParserFirstCallInitHook {
 			$stdout = mb_strcut( $stdout, 0, self::MAX_ERROR_SIZE ) . "\n...";
 		}
 		// Add stdout (always in English) as a param, wrapped in <pre>. A raw param: the HTML
-		// is complete, and the output can quote the timeline (rsvg-convert quotes the SVG).
+		// is complete, and the output can quote the timeline.
 		$params = [ Message::rawParam( Html::element(
 			'pre',
 			[ 'lang' => 'en', 'dir' => 'ltr' ],
@@ -455,10 +436,9 @@ class Timeline implements ParserFirstCallInitHook {
 	 * Parse the script return value and extract the mw-msg line. Modify the text to remove
 	 * the mw-msg lines. Return the message key, or null if there was no mw-msg line.
 	 *
-	 * The output also has the stderr of rsvg-convert, which can quote the SVG, so a line
-	 * there can look like a mw-msg line too. renderTimeline.sh writes its own line after
-	 * the command fails, so the last line is used, only a known key is accepted, and
-	 * the line gives no message params.
+	 * The output also has the stderr of PHP, so a line there can look like a mw-msg line
+	 * too. renderTimeline.sh writes its own line after the command fails, so the last line
+	 * is used, only a known key is accepted, and the line gives no message params.
 	 */
 	private static function extractMessage( string &$stdout ): ?string {
 		$filteredStdout = '';

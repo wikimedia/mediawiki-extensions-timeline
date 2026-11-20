@@ -32,7 +32,7 @@ class RenderLimitsTest extends MediaWikiUnitTestCase {
 	 * @throws CompileError
 	 */
 	private static function render( string $source ): string {
-		$compiler = new Compiler( 'https://example.org/wiki/$1', false );
+		$compiler = new Compiler( 'https://example.org/wiki/$1' );
 		return $compiler->fixSvg( self::plot( $compiler->compile( $source )['svg'] ) );
 	}
 

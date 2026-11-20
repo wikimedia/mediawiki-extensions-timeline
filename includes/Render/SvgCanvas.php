@@ -3,31 +3,34 @@
 namespace MediaWiki\Extension\Timeline\Render;
 
 /**
- * SVG output, as written by the ploticus SVG driver (svg.c by B. Traill), but drawn on the
- * pixel grid of the PNG: coordinates are PNG pixels, truncated like PngCanvas does, and text
- * sizes and line widths are those of the PNG.
+ * SVG output, as written by the ploticus SVG driver (svg.c by B. Traill), but with the look
+ * of the PNG that the ploticus GD driver (grgd.c) made: coordinates are pixels of 1/100 inch,
+ * truncated like that driver did, and text sizes and line widths are those of libgd. The
+ * image map of MapCanvas has the same pixels.
  *
- * Unlike that driver, this writes no script elements, event handlers or link rectangles
+ * Unlike the SVG driver, this writes no script elements, event handlers or link rectangles
  * for a timeline with links on its bars. MediaWiki refuses an SVG that has them, and the
- * links of the bars are in the image map of the PNG.
+ * links of the bars are in the image map.
  */
 final class SvgCanvas extends Canvas {
 	/** SVG units (of the viewBox) per inch */
 	private const DPI = 72;
-	/** PNG pixels per inch */
+	/** Pixels per inch */
 	private const PNG_DPI = 100;
-	/** One point of text in PNG pixels: libgd draws text at 96 dpi */
+	/** One point of text in pixels: libgd drew text at 96 dpi */
 	private const PNG_POINT = 96 / 72;
+	/** Line widths of libgd: square brushes of 1 to 8 pixels */
+	private const BRUSHES = 8;
 	private const DEF_FILL = 'fill:#000000;';
 	private const DEF_STROKE = 'stroke:#000000;';
 	private const DEF_FONT = '&ff;Helvetica;';
-	/** Square caps, like the ends of a line that the PNG draws with a square brush */
+	/** Square caps, like the ends of a line that libgd drew with a square brush */
 	private const DEF_CAP = 'stroke-linecap:square;';
 
 	private string $out = '';
 	/** Offset of the provisional viewBox, which finish() overwrites */
 	private int $viewBoxOffset = 0;
-	/** Page size in inches, and in PNG pixels with the scale of PngCanvas */
+	/** Page size in inches, and in pixels with the scale of MapCanvas */
 	private float $pageWidth = 0.0;
 	private float $pageHeight = 0.0;
 	private int $pixelWidth = 0;
@@ -132,7 +135,7 @@ final class SvgCanvas extends Canvas {
 			'C' => 'middle',
 			default => 'end',
 		};
-		// Numeric character references are kept, named ones are written as the PNG shows them
+		// Numeric character references are kept, named ones are written as libgd showed them
 		$re = '/[<>]|&(?:([A-Za-z][A-Za-z0-9]*);|(?!#(?:x|\d)))/';
 		$esc = Regex::replaceCallback( $re, static fn ( $m ) => match ( $m[0] ) {
 			'<' => '&lt;',
@@ -181,7 +184,9 @@ final class SvgCanvas extends Canvas {
 
 	public function font( string $font ): void {
 		$this->endLine();
-		$this->fontName = str_starts_with( $font, '/' ) ? substr( $font, 1 ) : $font;
+		$font = str_starts_with( $font, '/' ) ? substr( $font, 1 ) : $font;
+		// A font file of the configuration is the font family of the same name
+		$this->fontName = Regex::replace( '/\.(?:ttf|otf)$/i', '', $font );
 	}
 
 	public function lineWidth( float $width ): void {
@@ -203,16 +208,16 @@ final class SvgCanvas extends Canvas {
 		}
 		$this->out .= "</g>\n";
 		$this->out .= "</g>\n</svg>\n";
-		// Crop to the same pixels as PngCanvas::finish()
+		// Crop to the same pixels as MapCanvas::finish()
 		$w = $this->pixelWidth / (float)self::PNG_DPI;
 		$h = $this->pixelHeight / (float)self::PNG_DPI;
 		$x2 = $x2 > $w || $x2 < 0.0 ? $w : $x2;
 		$y2 = $y2 > $h || $y2 < 0.0 ? $h : $y2;
 		$left = $this->px( max( $x1, 0.0 ) );
 		$top = $this->py( $y2 );
-		// One PNG pixel in SVG units
+		// One pixel in SVG units
 		$unit = self::DPI / self::PNG_DPI;
-		// The PNG draws a point in the pixel right and below it: move by half a pixel
+		// libgd drew a point in the pixel right and below it: move by half a pixel
 		$head = '  viewBox="0 0 ' . Printf::f( ( $this->px( $x2 ) - $left ) * $unit, '-5.2' ) . ' '
 			. Printf::f( ( $this->py( max( $y1, 0.0 ) ) - $top ) * $unit, '-5.2' )
 			. "\"      \n  xmlns:xlink=\"http://www.w3.org/1999/xlink\"\n"
@@ -238,7 +243,8 @@ final class SvgCanvas extends Canvas {
 		};
 		$new = sprintf( 'style="%s%s%s&sw;%s;&fs;%spx;%s"', $fill === self::DEF_FILL ? '' : $fill,
 			$stroke === self::DEF_STROKE ? '' : $stroke, $font === self::DEF_FONT ? '' : $font,
-			self::linePixels( $this->curLineWidth ), Printf::g( $this->pointSize * self::PNG_POINT ), $align );
+			max( 0, min( self::trunc( $this->curLineWidth ), self::BRUSHES - 1 ) ) + 1,
+			Printf::g( $this->pointSize * self::PNG_POINT ), $align );
 		if ( $new !== $this->style ) {
 			if ( $this->styleInProgress ) {
 				$this->out .= '</g>';
@@ -264,14 +270,14 @@ final class SvgCanvas extends Canvas {
 	}
 
 	/**
-	 * PNG pixel column of a point, as PngCanvas computes it.
+	 * Pixel column of a point, as MapCanvas computes it.
 	 */
 	private function px( float $x ): int {
 		return self::trunc( $x * $this->scaleX );
 	}
 
 	/**
-	 * PNG pixel row of a point, as PngCanvas computes it.
+	 * Pixel row of a point, as MapCanvas computes it.
 	 */
 	private function py( float $y ): int {
 		return $this->pixelHeight - self::trunc( $y * $this->scaleY );

@@ -544,7 +544,7 @@ final class Plotter {
 	 */
 	private function cblock( float $xlo, float $ylo, float $xhi, float $yhi, string $color, bool $outline ): void {
 		if ( $color !== '' && strncasecmp( $color, 'hatch', 5 ) !== 0 ) {
-			if ( $this->canvas instanceof PngCanvas ) {
+			if ( $this->canvas instanceof MapCanvas ) {
 				if ( $this->flip ) {
 					[ $gxlo, $gylo, $gxhi, $gyhi ] = [ $ylo, $xlo, $yhi, $xhi ];
 				} else {
@@ -637,7 +637,7 @@ final class Plotter {
 				return;
 			case 'F':
 				$c->font( $s );
-				// Unlike the SVG driver, the PNG driver keeps this op as the previous op.
+				// Unlike the SVG driver, the GD driver (now MapCanvas) keeps this op as the previous op.
 				if ( $c instanceof SvgCanvas ) {
 					return;
 				}

@@ -6,8 +6,8 @@ use DOMDocument;
 use DOMXPath;
 use MediaWiki\Extension\Timeline\Render\CompileError;
 use MediaWiki\Extension\Timeline\Render\Compiler;
+use MediaWiki\Extension\Timeline\Render\MapCanvas;
 use MediaWiki\Extension\Timeline\Render\Plotter;
-use MediaWiki\Extension\Timeline\Render\PngCanvas;
 use MediaWiki\Extension\Timeline\Render\SvgCanvas;
 use MediaWikiUnitTestCase;
 use Wikimedia\TestingAccessWrapper;
@@ -21,6 +21,7 @@ use Wikimedia\TestingAccessWrapper;
  * @covers \MediaWiki\Extension\Timeline\Render\Compiler
  * @covers \MediaWiki\Extension\Timeline\Render\Plotter
  * @covers \MediaWiki\Extension\Timeline\Render\SvgCanvas
+ * @covers \MediaWiki\Extension\Timeline\Render\MapCanvas
  */
 class ScriptInjectionTest extends MediaWikiUnitTestCase {
 
@@ -42,7 +43,7 @@ class ScriptInjectionTest extends MediaWikiUnitTestCase {
 	 * @throws CompileError
 	 */
 	private static function render( string $source ): string {
-		$compiler = new Compiler( 'https://example.org/wiki/$1', false );
+		$compiler = new Compiler( 'https://example.org/wiki/$1' );
 		return $compiler->fixSvg( self::plot( $compiler->compile( $source )['svg'] ) );
 	}
 
@@ -167,17 +168,17 @@ class ScriptInjectionTest extends MediaWikiUnitTestCase {
 	public function testPercentInLinkedTextIsNotDecodedTwice(): void {
 		// "%0A%" is how the Compiler hides a line feed. Typed in a text, it is just text.
 		$text = 'TD%0A%#proc rect%0A%  rectangle: 0 0 3 0.5%0A%  clickmapurl: //other.example/';
-		$compiler = new Compiler( 'https://example.org/wiki/$1', false );
+		$compiler = new Compiler( 'https://example.org/wiki/$1' );
 		$scripts = $compiler->compile( self::HEADER
 			. "TextData =\n  pos:(10,50) link:https://link.example/ text:\"$text\"\n" );
-		$png = new PngCanvas( $scripts['pngMap'] );
-		( new Plotter( $png, 'NoSuchFont' ) )->run( $scripts['png'] );
-		$map = Compiler::fixMap( $png->map() ?? '' );
+		$mapCanvas = new MapCanvas( $scripts['hasMap'] );
+		( new Plotter( $mapCanvas, 'FreeSans' ) )->run( $scripts['map'] );
+		$map = Compiler::fixMap( $mapCanvas->map() ?? '' );
 		$this->assertStringNotContainsString( 'other.example', $map );
 		$this->assertSame( 1, substr_count( $map, '<area ' ) );
 		$this->assertStringContainsString( 'href="https://link.example/"', $map );
 		// Once in black and once as the link, as typed
-		$this->assertSame( 2, substr_count( $scripts['png'], "  text: $text\n" ) );
+		$this->assertSame( 2, substr_count( $scripts['map'], "  text: $text\n" ) );
 	}
 
 	public function testPlaceholderInTextIsNotReplaced(): void {
@@ -200,7 +201,7 @@ class ScriptInjectionTest extends MediaWikiUnitTestCase {
 	public function testEncodedPlaceholderCharacterIsRemoved(): void {
 		// Attribute values are made lower case, which breaks the encoded "=" (%3D%), so that
 		// its last "%" and the next one enclose "01"
-		$compiler = new Compiler( 'https://example.org/wiki/$1', false );
+		$compiler = new Compiler( 'https://example.org/wiki/$1' );
 		$scripts = $compiler->compile( self::HEADER
 			. "Colors =\n  id:=01(01(x value:blue legend:Entry\n"
 			. "Legend = orientation:vertical position:right\n"
@@ -212,7 +213,7 @@ class ScriptInjectionTest extends MediaWikiUnitTestCase {
 	public function testLinkCannotAddLineToScript(): void {
 		// "_" is a space, written as %20. Its "%" must not pair with the "%" of the encoded "(".
 		$compile = static function ( string $link ): array {
-			$compiler = new Compiler( 'https://example.org/wiki/$1', false );
+			$compiler = new Compiler( 'https://example.org/wiki/$1' );
 			return $compiler->compile( "ImageSize = width:400 height:200\n"
 				. "PlotArea = left:60 right:20 bottom:30 top:20\n"
 				. "DateFormat = x.y\nPeriod = from:0 till:30000\nTimeAxis = orientation:horizontal\n"
@@ -220,7 +221,7 @@ class ScriptInjectionTest extends MediaWikiUnitTestCase {
 		};
 		$control = $compile( 'http://example.org/x_y' );
 		$scripts = $compile( 'http://example.org/x_(0A(2E,(30,(39,(30,(' );
-		foreach ( [ 'svg', 'png' ] as $type ) {
+		foreach ( [ 'svg', 'map' ] as $type ) {
 			$this->assertSame( substr_count( $control[$type], "\n" ), substr_count( $scripts[$type], "\n" ) );
 		}
 		$this->assertStringContainsString( 'http://example.org/x%20y', $control['svg'] );
@@ -306,7 +307,7 @@ class ScriptInjectionTest extends MediaWikiUnitTestCase {
 
 	public function testAtSignIsNotAVariable(): void {
 		// The Plotter replaces "@NAME" by a variable and "@@" by "@"
-		$compiler = new Compiler( 'https://example.org/wiki/$1', false );
+		$compiler = new Compiler( 'https://example.org/wiki/$1' );
 		$scripts = $compiler->compile( self::HEADER
 			. "BarData =\n"
 			. "  bar:A text:\"@DEVICE x@@y\"\n"
@@ -317,14 +318,14 @@ class ScriptInjectionTest extends MediaWikiUnitTestCase {
 		$texts = $this->texts( $compiler->fixSvg( self::plot( $scripts['svg'] ) ) );
 		$this->assertContains( '@DEVICE x@@y', $texts );
 		$this->assertContains( 't @PLVERSION', $texts );
-		$png = new PngCanvas( $scripts['pngMap'] );
-		( new Plotter( $png, 'NoSuchFont' ) )->run( $scripts['png'] );
-		$this->assertStringContainsString( '%40DEVICE', (string)$png->map() );
+		$mapCanvas = new MapCanvas( $scripts['hasMap'] );
+		( new Plotter( $mapCanvas, 'FreeSans' ) )->run( $scripts['map'] );
+		$this->assertStringContainsString( '%40DEVICE', (string)$mapCanvas->map() );
 	}
 
 	public function testTypedEncodedAtSignStaysAsTyped(): void {
 		// "%" is "%25%" in the script, so a typed "%40%" has the encoded form of "@" in it
-		$compiler = new Compiler( 'https://example.org/wiki/$1', false );
+		$compiler = new Compiler( 'https://example.org/wiki/$1' );
 		$scripts = $compiler->compile( self::HEADER
 			. "Colors =\n  id:c value:red legend:L_5%40%x\n"
 			. "Legend = left:100 top:100\n"
@@ -333,16 +334,16 @@ class ScriptInjectionTest extends MediaWikiUnitTestCase {
 			. "  bar:A from:1900 till:1950 color:c text:\"T 5%40%x\" link:http://example.org/a%40%2Fb\n" );
 		$texts = $this->texts( $compiler->fixSvg( self::plot( $scripts['svg'] ) ) );
 		$this->assertContains( 'L 5%40%x', $texts );
-		$png = new PngCanvas( $scripts['pngMap'] );
-		( new Plotter( $png, 'NoSuchFont' ) )->run( $scripts['png'] );
-		$this->assertStringContainsString( 'http://example.org/a%40%2Fb', (string)$png->map() );
-		$this->assertStringContainsString( "text: T 5%40%x\n", $scripts['png'] );
+		$mapCanvas = new MapCanvas( $scripts['hasMap'] );
+		( new Plotter( $mapCanvas, 'FreeSans' ) )->run( $scripts['map'] );
+		$this->assertStringContainsString( 'http://example.org/a%40%2Fb', (string)$mapCanvas->map() );
+		$this->assertStringContainsString( "text: T 5%40%x\n", $scripts['map'] );
 	}
 
 	public function testEncodedCharacterInLowerCaseIsDecoded(): void {
 		// The id of a color is made lower case, with the "%3D%" for its "=". When that was not
 		// decoded, its "%" and the "08(" after it made a control character in the script.
-		$compiler = new Compiler( 'https://example.org/wiki/$1', false );
+		$compiler = new Compiler( 'https://example.org/wiki/$1' );
 		$script = $compiler->compile( self::HEADER
 			. "Colors =\n  id:=08(08(x value:red legend:Entry\n"
 			. "PlotData =\n  bar:x from:1900 till:1950 color:red\n" )['svg'];

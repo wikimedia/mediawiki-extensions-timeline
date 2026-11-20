@@ -3,8 +3,8 @@
 namespace MediaWiki\Extension\Timeline\Render;
 
 /**
- * Compiles EasyTimeline markup into the plot scripts for the SVG and the PNG pass, and
- * post-processes the rendered SVG and image map.
+ * Compiles EasyTimeline markup into the plot scripts for the SVG and for the image map of
+ * its links, and post-processes the rendered SVG and image map.
  *
  * Ported from EasyTimeline.pl (Erik Zachte, GPL-2.0). Odd behaviour of the Perl original,
  * including its scalar semantics (see num() and str()), is kept on purpose: it decides
@@ -41,7 +41,6 @@ final class Compiler {
 	private const H_IS = '%3D%';
 
 	private string $articlePath;
-	private bool $svgOnly;
 
 	/** @var string[] remaining input lines, with line terminators */
 	private array $lines = [];
@@ -62,8 +61,7 @@ final class Compiler {
 	private ?string $alignBars = null;
 	private string $preset = '';
 	private mixed $maxBarWidth = null;
-	private bool $mapPng = false;
-	private bool $mapSvg = false;
+	private bool $hasMap = false;
 	private int $warnTextOutsideArea = 0;
 	private int $totalTextLength = 0;
 	private int $totalTextSegments = 0;
@@ -97,7 +95,7 @@ final class Compiler {
 	private array $scales = [];
 	private array $textDefs = [];
 
-	private array $plotTextsPng = [];
+	private array $plotTextsMap = [];
 	private array $plotTextsSvg = [];
 	/** @var string[] */
 	private array $linksSvg = [];
@@ -109,15 +107,15 @@ final class Compiler {
 	private mixed $posy1 = null;
 	private mixed $posy2 = null;
 
-	public function __construct( string $articlePath, bool $svgOnly ) {
+	public function __construct( string $articlePath ) {
 		$this->articlePath = $articlePath;
-		$this->svgOnly = $svgOnly;
 	}
 
 	/**
 	 * Compile timeline source into ploticus scripts.
 	 *
-	 * @return array [ 'svg' => script, 'png' => script, 'svgMap' => bool, 'pngMap' => bool ]
+	 * @return array [ 'svg' => script, 'map' => script, 'hasMap' => bool ]
+	 *   The map script draws the links of the SVG as regions of the image map.
 	 * @throws CompileError
 	 */
 	public function compile( string $source ): array {
@@ -566,7 +564,7 @@ final class Compiler {
 						continue 2;
 					}
 					$link = self::encodeUrl( self::normalizeUrl( $link ) );
-					$this->mapPng = true;
+					$this->hasMap = true;
 				}
 			}
 
@@ -1486,10 +1484,7 @@ final class Compiler {
 					$hint = self::externalLinkToHint( $link );
 				}
 				if ( $link !== '' || $hint !== '' ) {
-					$this->mapPng = true;
-				}
-				if ( $link !== '' ) {
-					$this->mapSvg = true;
+					$this->hasMap = true;
 				}
 				$this->plotBars[] = Printf::f( self::num( $width ), '6.3' ) . ",$bar,$from,$till,"
 					. strtolower( $color )
@@ -2132,7 +2127,7 @@ final class Compiler {
 	// ---------------------------------------------------------------- script generation
 
 	/**
-	 * Generate the ploticus scripts for the SVG and the PNG pass.
+	 * Generate the ploticus scripts for the SVG and for the image map.
 	 */
 	private function writePlotFile(): ?array {
 		$this->writeTexts();
@@ -2260,9 +2255,9 @@ final class Compiler {
 		$this->plotBarsNow = $this->plotLines;
 		$this->plotBarsScript();
 
-		$scriptPng1 = '';
-		$scriptPng2 = '';
-		$scriptPng3 = '';
+		$scriptMap1 = '';
+		$scriptMap2 = '';
+		$scriptMap3 = '';
 		$scriptSvg1 = '';
 		$scriptSvg2 = '';
 
@@ -2271,7 +2266,7 @@ final class Compiler {
 			$slide = $axisBars === 'y' ? '  stubslide: -' . Printf::f( $mbw / 2, '.2' ) . "\n" : '';
 			$head = "#proc {$axisBars}axis\n  stubdetails: $adjust\n  tics: none\n  stubrange: 1\n{$slide}  "
 				. "stubs: text\n";
-			$scriptPng2 = $head;
+			$scriptMap2 = $head;
 			$scriptSvg2 = $head;
 			$bars2 = $axisBars === 'y' ? $this->bars : array_reverse( $this->bars );
 
@@ -2286,7 +2281,7 @@ final class Compiler {
 					[ $text, $link, $hint ] = $this->processWikiLink( $text, '', $hint );
 				}
 				$text = Regex::replace( '/\[+([^\]]*)\]+/', '$1', $text, 1 );
-				$scriptPng2 .= self::dataLine( $text ) . "\n";
+				$scriptMap2 .= self::dataLine( $text ) . "\n";
 				if ( $link !== null ) {
 					// fixSvg() writes the link into the SVG, after the script is decoded
 					$this->linksSvg[] = self::decodeInput( $link );
@@ -2296,10 +2291,10 @@ final class Compiler {
 					$scriptSvg2 .= self::dataLine( $text ) . "\n";
 				}
 			}
-			$scriptPng2 .= "\n";
+			$scriptMap2 .= "\n";
 			$scriptSvg2 .= "\n";
 
-			$scriptPng2 .= "#proc {$axisBars}axis\n  stubdetails: $adjust color=" . self::LINK_COLOR
+			$scriptMap2 .= "#proc {$axisBars}axis\n  stubdetails: $adjust color=" . self::LINK_COLOR
 				. "\n  tics: none\n  stubrange: 1\n{$slide}  stubs: text\n";
 			$barcnt = $barsMinus1 + 1;
 			foreach ( $bars2 as $bar ) {
@@ -2315,18 +2310,18 @@ final class Compiler {
 				if ( $link === null || $link === '' ) {
 					$text = '\\';
 				} else {
-					$scriptPng3 .= "#proc rect\n  rectangle: 0 $barcnt(s)+0.05 " . $s( $pa['left'] ) . " "
+					$scriptMap3 .= "#proc rect\n  rectangle: 0 $barcnt(s)+0.05 " . $s( $pa['left'] ) . " "
 						. "$barcnt(s)-0.05\n"
 						. '  color: ' . $s( $canvas ) . "\n  clickmapurl: $link\n";
 					if ( $hint !== '' ) {
-						$scriptPng3 .= "  clickmaplabel: $hint\n";
+						$scriptMap3 .= "  clickmaplabel: $hint\n";
 					}
 					$text = Regex::replace( '/\[+([^\]]*)\]+/', '$1', $text, 1 );
 				}
-				$scriptPng2 .= self::dataLine( $text ) . "\n";
+				$scriptMap2 .= self::dataLine( $text ) . "\n";
 				$barcnt--;
 			}
-			$scriptPng2 .= "\n";
+			$scriptMap2 .= "\n";
 		}
 
 		$this->plotLinesLayer( 'front' );
@@ -2339,8 +2334,8 @@ final class Compiler {
 			}
 			return $cmd;
 		};
-		if ( $this->plotTextsPng ) {
-			$scriptPng1 = implode( '', array_map( $fixLocation, $this->plotTextsPng ) ) . "\n";
+		if ( $this->plotTextsMap ) {
+			$scriptMap1 = implode( '', array_map( $fixLocation, $this->plotTextsMap ) ) . "\n";
 		}
 		if ( $this->plotTextsSvg ) {
 			$scriptSvg1 = implode( '', array_map( $fixLocation, $this->plotTextsSvg ) ) . "\n";
@@ -2390,19 +2385,17 @@ final class Compiler {
 		$svg = str_replace( '([inc1])', $scriptSvg1, $this->script );
 		$svg = str_replace( '([inc2])', $scriptSvg2, $svg );
 		$svg = str_replace( '([inc3])', '', $svg );
-		// The same sizes and positions as the PNG: SvgCanvas scales the text like libgd does.
 		$svg = self::replaceSizes( $svg, self::TEXT_SIZES );
 
-		$png = str_replace( '([inc1])', $scriptPng1, $this->script );
-		$png = str_replace( '([inc2])', $scriptPng2, $png );
-		$png = str_replace( '([inc3])', $scriptPng3, $png );
-		$png = self::replaceSizes( $png, self::TEXT_SIZES );
+		$map = str_replace( '([inc1])', $scriptMap1, $this->script );
+		$map = str_replace( '([inc2])', $scriptMap2, $map );
+		$map = str_replace( '([inc3])', $scriptMap3, $map );
+		$map = self::replaceSizes( $map, self::TEXT_SIZES );
 
 		return [
 			'svg' => self::decodeScript( $svg ),
-			'png' => self::decodeScript( $png ),
-			'svgMap' => $this->mapSvg,
-			'pngMap' => $this->mapPng,
+			'map' => self::decodeScript( $map ),
+			'hasMap' => $this->hasMap,
 		];
 	}
 
@@ -2597,9 +2590,9 @@ final class Compiler {
 		$location = '  location: ' . self::str( $xpos ) . ' ' . self::str( $ypos ) . "\n";
 		$textLine = static fn ( $t ) => Regex::match( '/^\s/', $t ) ? "  text: \n\\$t\n\n" : "  text: $t\n\n";
 
-		array_push( $this->plotTextsPng, "#proc annotate\n", $location, "$textdetails\n" );
+		array_push( $this->plotTextsMap, "#proc annotate\n", $location, "$textdetails\n" );
 		array_push( $this->plotTextsSvg, "#proc annotate\n", $location, "$textdetails\n" );
-		$this->plotTextsPng[] = $textLine( str_replace( [ '[[', ']]' ], '', $text ) );
+		$this->plotTextsMap[] = $textLine( str_replace( [ '[[', ']]' ], '', $text ) );
 
 		$text2 = $text;
 		if ( $link !== '' ) {
@@ -2615,7 +2608,7 @@ final class Compiler {
 		if ( $text2 !== $text3 ) {
 			// placeholder, replaced by the real text after SVG generation
 			// encodeInput() hides "&", so encodeHtml() did not see it. Keep numeric character
-			// references (&#32;), write named ones (&nbsp;) as the PNG shows them, and encode
+			// references (&#32;), write named ones (&nbsp;) as libgd showed them, and encode
 			// each other "&".
 			$this->textsSvg[] = Regex::replaceCallback( '/&(?:([A-Za-z][A-Za-z0-9]*);|(?!#[0-9]+;|#x[0-9a-fA-F]+;))/',
 				static fn ( $m ) => ( $m[1] ?? '' ) !== '' ? Canvas::namedEntity( $m[1] ) ?? "&#38;$m[1];" : '&#38;',
@@ -2628,21 +2621,21 @@ final class Compiler {
 		if ( $link === '' ) {
 			return;
 		}
-		$this->mapPng = true;
-		$this->plotTextsPng[] = "#proc annotate\n";
-		$this->plotTextsPng[] = $location;
+		$this->hasMap = true;
+		$this->plotTextsMap[] = "#proc annotate\n";
+		$this->plotTextsMap[] = $location;
 		if ( $align !== 'right' ) {
-			$this->plotTextsPng[] = "  clickmapurl: $link\n";
+			$this->plotTextsMap[] = "  clickmapurl: $link\n";
 		} elseif ( $bar === '' ) {
 			// links on right aligned texts are only supported in SVG
 			return;
 		} else {
-			$this->plotTextsPng[] = "  clickmapurl: $link&&" . self::str( $shiftx ) . "\n";
+			$this->plotTextsMap[] = "  clickmapurl: $link&&" . self::str( $shiftx ) . "\n";
 		}
 		if ( $hint !== '' ) {
-			$this->plotTextsPng[] = "  clickmaplabel: $hint\n";
+			$this->plotTextsMap[] = "  clickmaplabel: $hint\n";
 		}
-		$this->plotTextsPng[] = Regex::replace( '/color=[^\s]+/', 'color=' . self::LINK_COLOR, $textdetails, 1 ) . "\n";
+		$this->plotTextsMap[] = Regex::replace( '/color=[^\s]+/', 'color=' . self::LINK_COLOR, $textdetails, 1 ) . "\n";
 
 		$text = self::decodeInput( $text );
 		if ( Regex::match( '/^[^\[]+\]\]/', $text ) ) {
@@ -2665,7 +2658,7 @@ final class Compiler {
 		$text = Regex::replace( '/\[\[(.*?)\]\]/s', '$1', $text, 1 );
 		// writePlotFile() decodes the whole script once more: keep a "%" of the text a "%"
 		$text = str_replace( '%', self::H_PERC, $text );
-		$this->plotTextsPng[] = $textLine( $text );
+		$this->plotTextsMap[] = $textLine( $text );
 	}
 
 	private function plotBarsScript(): void {
@@ -2924,9 +2917,6 @@ final class Compiler {
 		// Only the placeholders of the compiler: the text of the timeline cannot have the character
 		$svg = Regex::replaceCallback( '/' . self::PLACEHOLDER . '(\d+)' . self::PLACEHOLDER . 'x*/',
 			fn ( $m ) => $this->textsSvg[(int)$m[1]] ?? '', $svg );
-		if ( $this->svgOnly ) {
-			return Regex::replace( '/(<text.*?)>\[(\d+)\[(.*?)\]\d+\]/', '$1 style="fill:blue;">$3', $svg );
-		}
 		// The URL of an inline link [url text] is not encoded: escape it for the attribute
 		return Regex::replaceCallback( '/\[(\d+)\[(.*?)\]\d+\]/', fn ( $m ) => '<a style="fill:blue;" xlink:href="'
 			. htmlspecialchars( $this->normalizeUrlForSvg( $this->linksSvg[(int)$m[1]] ?? '' ),

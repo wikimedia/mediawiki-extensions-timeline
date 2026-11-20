@@ -4,7 +4,6 @@ namespace MediaWiki\Extension\Timeline\Tests\Unit;
 
 use MediaWiki\Extension\Timeline\Render\Compiler;
 use MediaWiki\Extension\Timeline\Render\Plotter;
-use MediaWiki\Extension\Timeline\Render\PngCanvas;
 use MediaWiki\Extension\Timeline\Render\SvgCanvas;
 use MediaWikiUnitTestCase;
 
@@ -14,12 +13,11 @@ use MediaWikiUnitTestCase;
  *
  * @covers \MediaWiki\Extension\Timeline\Render\Compiler
  * @covers \MediaWiki\Extension\Timeline\Render\Plotter
- * @covers \MediaWiki\Extension\Timeline\Render\PngCanvas
+ * @covers \MediaWiki\Extension\Timeline\Render\MapCanvas
  */
 class EasyTimelineScriptTest extends MediaWikiUnitTestCase {
 
 	private const SCRIPTS = __DIR__ . '/../../../scripts';
-	private const FONT_DIR = '/usr/share/fonts/truetype/freefont';
 
 	private string $dir;
 
@@ -56,13 +54,13 @@ class EasyTimelineScriptTest extends MediaWikiUnitTestCase {
 	 * @param string[] $phpOptions
 	 * @return array{int,string,string} exit status, stdout and stderr
 	 */
-	private function runScript( array $args, array $phpOptions = [], string $fontPath = '/nonexistent' ): array {
+	private function runScript( array $args, array $phpOptions = [] ): array {
 		// Only PATH, as in Shellbox
 		// phpcs:ignore MediaWiki.Usage.ForbiddenFunctions.proc_open
 		$process = proc_open(
 			[ PHP_BINARY, ...$phpOptions, 'scripts/EasyTimeline.php', ...$args ],
 			[ 1 => [ 'pipe', 'w' ], 2 => [ 'pipe', 'w' ] ],
-			$pipes, $this->dir, [ 'PATH' => getenv( 'PATH' ), 'GDFONTPATH' => $fontPath ]
+			$pipes, $this->dir, [ 'PATH' => getenv( 'PATH' ) ]
 		);
 		$stdout = stream_get_contents( $pipes[1] );
 		$stderr = stream_get_contents( $pipes[2] );
@@ -73,42 +71,11 @@ class EasyTimelineScriptTest extends MediaWikiUnitTestCase {
 		$this->copyScriptsFlat();
 		// A php.ini that takes this value from an environment variable that is not set
 		[ $status, $stdout ] = $this->runScript(
-			[ 'https://example.org/wiki/$1', 'FreeSans', 'yes' ], [ '-d', 'pcre.backtrack_limit=0' ] );
+			[ 'https://example.org/wiki/$1', 'FreeSans' ], [ '-d', 'pcre.backtrack_limit=0' ] );
 		$this->assertSame( 0, $status );
 		$this->assertMatchesRegularExpression( '/^\d+ \d+\n$/', $stdout );
 		$this->assertFileDoesNotExist( "$this->dir/file.err" );
 		$this->assertStringContainsString( 'First phase', file_get_contents( "$this->dir/file.svg" ) );
-	}
-
-	public function testMissingFontIsInternalError(): void {
-		$this->copyScriptsFlat();
-		[ $status, $stdout, $stderr ] = $this->runScript( [ 'https://example.org/wiki/$1', 'NoSuchFont', 'no' ] );
-		$this->assertSame( 70, $status );
-		$this->assertSame( '', $stdout );
-		$this->assertStringContainsString( 'libgd cannot use the font', $stderr );
-		$this->assertFileDoesNotExist( "$this->dir/file.png" );
-		$this->assertFileDoesNotExist( "$this->dir/file.err" );
-	}
-
-	public function testFullPathFontIsInternalError(): void {
-		// The canvas ignores a full path, so the check must not pass for one.
-		$this->copyScriptsFlat();
-		[ $status ] = $this->runScript(
-			[ 'https://example.org/wiki/$1', self::FONT_DIR . '/FreeSans.ttf', 'no' ], [], self::FONT_DIR );
-		$this->assertSame( 70, $status );
-		$this->assertFileDoesNotExist( "$this->dir/file.png" );
-	}
-
-	public function testScriptMakesPngWithFont(): void {
-		if ( !is_file( self::FONT_DIR . '/FreeSans.ttf' ) || !function_exists( 'imagettfbbox' ) ) {
-			$this->markTestSkipped( 'Needs FreeSans.ttf and the gd extension with FreeType' );
-		}
-		$this->copyScriptsFlat();
-		[ $status, $stdout ] = $this->runScript(
-			[ 'https://example.org/wiki/$1', 'FreeSans', 'no' ], [ '-d', 'pcre.backtrack_limit=0' ], self::FONT_DIR );
-		$this->assertSame( 0, $status );
-		$this->assertMatchesRegularExpression( '/^\d+ \d+\n$/', $stdout );
-		$this->assertSame( "\x89PNG", substr( file_get_contents( "$this->dir/file.png" ), 0, 4 ) );
 	}
 
 	public function testRegexFailureIsInternalError(): void {
@@ -118,7 +85,7 @@ class EasyTimelineScriptTest extends MediaWikiUnitTestCase {
 		$source = file_get_contents( "$this->dir/file" ) . "\nTextData =\n  pos:(10,10) text:\""
 			. str_repeat( '~', 1500000 ) . "\"\n";
 		file_put_contents( "$this->dir/file", $source );
-		[ $status, $stdout, $stderr ] = $this->runScript( [ 'https://example.org/wiki/$1', 'FreeSans', 'yes' ] );
+		[ $status, $stdout, $stderr ] = $this->runScript( [ 'https://example.org/wiki/$1', 'FreeSans' ] );
 		$this->assertSame( 70, $status );
 		$this->assertSame( '', $stdout );
 		$this->assertStringContainsString( 'RuntimeException at Regex.php', $stderr );
@@ -145,7 +112,7 @@ class EasyTimelineScriptTest extends MediaWikiUnitTestCase {
 		$text = str_repeat( '$a', 20 );
 		file_put_contents( "$this->dir/file", self::HEADER . "Define \$a = $define\nPlotData =\n"
 			. str_repeat( "  bar:A from:1900 till:2000 text:$text\n", $lines ) );
-		[ $status, $stdout ] = $this->runScript( [ 'https://example.org/wiki/$1', 'NoSuchFont', 'yes' ] );
+		[ $status, $stdout ] = $this->runScript( [ 'https://example.org/wiki/$1', 'FreeSans' ] );
 		$this->assertSame( 0, $status );
 		if ( $error !== null ) {
 			$this->assertSame( '', $stdout );
@@ -172,47 +139,33 @@ class EasyTimelineScriptTest extends MediaWikiUnitTestCase {
 		$this->copyScriptsFlat();
 		file_put_contents( "$this->dir/file", self::HEADER
 			. "PlotData =\n  bar:A from:1900 till:2000 $attributes\n" );
-		[ $status, $stdout ] = $this->runScript( [ 'https://example.org/wiki/$1', 'NoSuchFont', 'yes' ] );
+		[ $status, $stdout ] = $this->runScript( [ 'https://example.org/wiki/$1', 'FreeSans' ] );
 		$this->assertSame( 0, $status );
 		$this->assertSame( "400 200\n", $stdout );
 		$this->assertFileDoesNotExist( "$this->dir/file.err" );
 	}
 
-	public function testMissingFontIsNoErrorWithSvgOnly(): void {
+	public function testScriptWritesSvgAndMap(): void {
+		// horizontal.txt has links: the image map has them
 		$this->copyScriptsFlat();
-		[ $status ] = $this->runScript( [ 'https://example.org/wiki/$1', 'NoSuchFont', 'yes' ] );
+		[ $status, $stdout ] = $this->runScript( [ 'https://example.org/wiki/$1', 'FreeSans.ttf' ] );
 		$this->assertSame( 0, $status );
-		$this->assertFileExists( "$this->dir/file.svg" );
+		$this->assertSame( "700 220\n", $stdout );
+		$this->assertSame( [ 'file', 'file.map', 'file.svg', 'scripts' ],
+			array_map( 'basename', glob( "$this->dir/*" ) ) );
+		$this->assertStringContainsString( 'href="https://example.org/b1"',
+			file_get_contents( "$this->dir/file.map" ) );
+		// The font file is the font family
+		$this->assertStringContainsString( '&ff;FreeSans;', file_get_contents( "$this->dir/file.svg" ) );
 	}
 
-	public function testPngHasText(): void {
-		$this->assertFalse( PngCanvas::hasFont( 'NoSuchFont' ) );
-		$old = getenv( 'GDFONTPATH' );
-		putenv( 'GDFONTPATH=' . self::FONT_DIR );
-		try {
-			if ( !PngCanvas::hasFont( 'FreeSans' ) ) {
-				$this->markTestSkipped( 'No FreeSans font, or gd has no FreeType support' );
-			}
-			$compiler = new Compiler( 'https://example.org/wiki/$1', false );
-			$scripts = $compiler->compile( file_get_contents( "$this->dir/file" ) );
-			$dark = [];
-			foreach ( [ 'FreeSans', 'NoSuchFont' ] as $font ) {
-				$png = new PngCanvas( $scripts['pngMap'] );
-				( new Plotter( $png, $font ) )->run( $scripts['png'] );
-				$im = imagecreatefromstring( $png->result() );
-				$dark[$font] = 0;
-				for ( $x = 0; $x < imagesx( $im ); $x++ ) {
-					for ( $y = 0; $y < imagesy( $im ); $y++ ) {
-						$c = imagecolorsforindex( $im, imagecolorat( $im, $x, $y ) );
-						$dark[$font] += (int)( $c['red'] + $c['green'] + $c['blue'] < 200 );
-					}
-				}
-			}
-			// The axis labels are black text
-			$this->assertGreaterThan( $dark['NoSuchFont'] + 100, $dark['FreeSans'] );
-		} finally {
-			putenv( $old === false ? 'GDFONTPATH' : "GDFONTPATH=$old" );
-		}
+	public function testNoMapWithoutLinks(): void {
+		$this->copyScriptsFlat();
+		file_put_contents( "$this->dir/file", self::HEADER . "PlotData =\n  bar:A from:1900 till:2000 text:Label\n" );
+		[ $status ] = $this->runScript( [ 'https://example.org/wiki/$1', 'FreeSans' ] );
+		$this->assertSame( 0, $status );
+		$this->assertFileExists( "$this->dir/file.svg" );
+		$this->assertFileDoesNotExist( "$this->dir/file.map" );
 	}
 
 	public function testLegendColumnWithNoEntries(): void {
@@ -231,9 +184,9 @@ PlotData =
   bar:a from:1900 till:1950 color:first
   bar:b from:1950 till:2000 color:second
 TIMELINE;
-		$compiler = new Compiler( 'https://example.org/wiki/$1', false );
+		$compiler = new Compiler( 'https://example.org/wiki/$1' );
 		$scripts = $compiler->compile( $source );
-		$svg = new SvgCanvas( $scripts['svgMap'] );
+		$svg = new SvgCanvas( false );
 		( new Plotter( $svg, 'FreeSans' ) )->run( $scripts['svg'] );
 		$text = $compiler->fixSvg( $svg->result() );
 		$this->assertSame( 1, substr_count( $text, 'FirstEntry' ) );

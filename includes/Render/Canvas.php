@@ -25,7 +25,7 @@ abstract class Canvas {
 	private const FLOAT_RE = '/^[ \t\n\r\f\x0B]*([+-]?(?:(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|inf(?:inity)?|nan))/i';
 
 	/**
-	 * @param bool $clickmap collect link regions (an HTML map for PNG, link areas in SVG)
+	 * @param bool $clickmap collect link regions for the image map
 	 */
 	public function __construct( public readonly bool $clickmap ) {
 	}
@@ -93,15 +93,8 @@ abstract class Canvas {
 	}
 
 	/**
-	 * Width in PNG pixels of a line: the PNG draws with square brushes of 1 to 8 pixels.
-	 */
-	protected static function linePixels( float $width ): int {
-		return max( 0, min( self::trunc( $width ), 7 ) ) + 1;
-	}
-
-	/**
-	 * Text for the SVG of a named character reference ("nbsp" for "&nbsp;"). libgd draws an
-	 * HTML 4 entity as its character, so the SVG shows that character too.
+	 * Text for the SVG of a named character reference ("nbsp" for "&nbsp;"). libgd drew an
+	 * HTML 4 entity as its character in the PNG, so the SVG shows that character too.
 	 *
 	 * @return string|null the escaped character, or null for a name that is not an entity
 	 */
