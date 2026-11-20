@@ -10,7 +10,7 @@ use GdImage;
  */
 final class PngCanvas extends Canvas {
 	private const DPI = 100;
-	/** Number of brushes, the line width selects one */
+	/** Number of brushes, see Canvas::linePixels() */
 	private const BRUSHES = 8;
 
 	private GdImage $im;
@@ -230,7 +230,7 @@ final class PngCanvas extends Canvas {
 	}
 
 	private function brushIndex( float $lineWidth ): int {
-		return max( 0, min( self::trunc( $lineWidth ), self::BRUSHES - 1 ) );
+		return self::linePixels( $lineWidth ) - 1;
 	}
 
 	/**

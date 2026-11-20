@@ -157,37 +157,25 @@ class EasyTimelineScriptTest extends MediaWikiUnitTestCase {
 		}
 	}
 
-	public static function provideLargeSvgs(): iterable {
-		yield 'side' => [ 'fontsize:15000 text:"one~two~three"', 'Output SVG is larger than 10000x10000 pixels' ];
-		yield 'size with an exponent' => [ 'fontsize:1e30 text:"one~two~three"', 'Output SVG has no usable size' ];
+	public static function provideLargeTexts(): iterable {
+		yield 'large size' => [ 'fontsize:15000 text:"one~two~three"' ];
+		yield 'size with an exponent' => [ 'fontsize:1e30 text:"one~two~three"' ];
+		yield 'many large lines' => [ 'fontsize:100 text:"' . str_repeat( 'W', 70 ) . str_repeat( '~W', 70 ) . '"' ];
 	}
 
 	/**
-	 * @dataProvider provideLargeSvgs
+	 * Like the PNG, the SVG is cropped to the image: text does not make it larger.
+	 *
+	 * @dataProvider provideLargeTexts
 	 */
-	public function testSvgSideIsLimited( string $attributes, string $error ): void {
+	public function testLargeTextDoesNotExtendSvg( string $attributes ): void {
 		$this->copyScriptsFlat();
 		file_put_contents( "$this->dir/file", self::HEADER
 			. "PlotData =\n  bar:A from:1900 till:2000 $attributes\n" );
 		[ $status, $stdout ] = $this->runScript( [ 'https://example.org/wiki/$1', 'NoSuchFont', 'yes' ] );
 		$this->assertSame( 0, $status );
-		$this->assertSame( '', $stdout );
-		$this->assertStringContainsString( $error, file_get_contents( "$this->dir/file.err" ) );
-		$this->assertFileDoesNotExist( "$this->dir/file.svg" );
-	}
-
-	public function testSvgDimensionsAreLimited(): void {
-		// Large text extends the SVG far past the image, and rsvg-convert makes a PNG of that size
-		$this->copyScriptsFlat();
-		$text = str_repeat( 'W', 70 ) . str_repeat( '~W', 70 );
-		file_put_contents( "$this->dir/file", self::HEADER
-			. "PlotData =\n  bar:A from:1900 till:2000 fontsize:100 text:\"$text\"\n" );
-		[ $status, $stdout ] = $this->runScript( [ 'https://example.org/wiki/$1', 'NoSuchFont', 'yes' ] );
-		$this->assertSame( 0, $status );
-		$this->assertSame( '', $stdout );
-		$this->assertStringContainsString( 'Output SVG has more than 16 megapixels',
-			file_get_contents( "$this->dir/file.err" ) );
-		$this->assertFileDoesNotExist( "$this->dir/file.svg" );
+		$this->assertSame( "400 200\n", $stdout );
+		$this->assertFileDoesNotExist( "$this->dir/file.err" );
 	}
 
 	public function testMissingFontIsNoErrorWithSvgOnly(): void {

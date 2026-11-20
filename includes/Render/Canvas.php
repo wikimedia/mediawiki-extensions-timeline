@@ -93,6 +93,24 @@ abstract class Canvas {
 	}
 
 	/**
+	 * Width in PNG pixels of a line: the PNG draws with square brushes of 1 to 8 pixels.
+	 */
+	protected static function linePixels( float $width ): int {
+		return max( 0, min( self::trunc( $width ), 7 ) ) + 1;
+	}
+
+	/**
+	 * Text for the SVG of a named character reference ("nbsp" for "&nbsp;"). libgd draws an
+	 * HTML 4 entity as its character, so the SVG shows that character too.
+	 *
+	 * @return string|null the escaped character, or null for a name that is not an entity
+	 */
+	public static function namedEntity( string $name ): ?string {
+		$c = html_entity_decode( "&$name;", ENT_QUOTES | ENT_HTML401, 'UTF-8' );
+		return $c === "&$name;" ? null : htmlspecialchars( $c, ENT_QUOTES | ENT_XML1, 'UTF-8' );
+	}
+
+	/**
 	 * PLG_colorname_to_rgb (unknown names are black)
 	 *
 	 * @return float[]

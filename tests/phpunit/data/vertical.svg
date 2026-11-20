@@ -15,75 +15,74 @@ Title: ploticus-graphic
 SVG Driver by B.Traill
 -->
 <svg xmlns="http://www.w3.org/2000/svg" 
-  viewBox="0 0 203.20 290.80"      
+  viewBox="0 0 216.00 288.00"      
   xmlns:xlink="http://www.w3.org/1999/xlink"
- width="282.222222222222" height="403.888888888889">
-<g transform="translate(-2.00,3.40 )" >                                                          
+ width="300" height="400">
+<g transform="translate(0.36 ,0.36 ) scale(0.72)" >                                              
 
-<g style="fill:#000000;stroke:#000000;&ff;Helvetica;">
-<g style="&ff;FreeSans;&sw;0.6;&fs;10pt;&as;">
-<path d="M0 288l0 -288l216 0l0 288z" fill="#ffffff" stroke="#ffffff"/>
-</g><g style="&ff;FreeSans;&sw;0.5;&fs;10pt;&as;">
-<path d="M30.8 231.6l0 -57.46l18 0l0 57.46z" fill="#ccffb2" stroke="#ccffb2"/>
-</g><g style="fill:#ccffb2;stroke:#ccffb2;&ff;FreeSans;&sw;0.5;&fs;10pt;&as;">
-<path d="M30.8 174.1l0 -16.42l18 0l0 16.42z" fill="#e54c4c" stroke="#e54c4c"/>
-</g><g style="&ff;FreeSans;&sw;0.5;&fs;10pt;&as;">
-<path d="M32.6 242.5l0 -10.94l14.4 0l0 10.94z" fill="#e54c4c" stroke="#e54c4c"/>
-<path d="M30.8 242.5l0 0l18 0l0 0z" fill="#fefefe" stroke="#fefefe"/>
-</g><g style="fill:#fefefe;stroke:#fefefe;&ff;FreeSans;&sw;0.5;&fs;10pt;&as;">
-<path d="M30.8 231.6l0 0l18 0l0 0z" fill="#fefefe" stroke="#fefefe"/>
-<path d="M30.8 92.02l0 0l18 0l0 0z" fill="#000000" stroke="#000000"/>
-</g><g style="&ff;FreeSans;&sw;2.0;&fs;10pt;&as;">
-<path d="M14.4 273.6l187.2 0" fill="none"/>
-</g><g style="fill:#0066cc;stroke:#0066cc;&ff;FreeSans;&sw;2.0;&fs;10pt;&as;">
-<path d="M43.2 143.3l0 -25.92" fill="none"/>
-</g><g style="&ff;FreeSans;&sw;2.0;&fs;7pt;&as;">
-<text x="7.20" y="275.04" stroke="none">Left</text>
-<text x="57.60" y="275.04" stroke="none">Middle</text>
-</g><g style="&ff;FreeSans;&sw;2.0;&fs;7pt;&ae;">
-<text x="115.20" y="275.04" stroke="none">Right</text>
-</g><g style="&ff;FreeSans;&sw;2.0;&fs;8pt;&as;">
-<text x="54.20" y="236.30" stroke="none">First World War</text>
-<text x="39.80" y="202.10" stroke="none">Interwar</text>
-<text x="39.80" y="165.17" stroke="none"><a style="fill:blue;" xlink:href="https://example.org/wiki/Second_World_War">Second World War</a></text>
-<text x="39.80" y="91.30" stroke="none">Moon landing</text>
-</g><g style="&ff;FreeSans;&sw;0.5;&fs;8pt;&as;">
-<path d="M30.96 280.8l1.44 0" fill="none"/>
-<path d="M30.96 267.1l1.44 0" fill="none"/>
-<path d="M30.96 253.4l1.44 0" fill="none"/>
-<path d="M30.96 239.8l1.44 0" fill="none"/>
-<path d="M30.96 226.1l1.44 0" fill="none"/>
-<path d="M30.96 212.4l1.44 0" fill="none"/>
-<path d="M30.96 198.7l1.44 0" fill="none"/>
-<path d="M30.96 185l1.44 0" fill="none"/>
-<path d="M30.96 171.4l1.44 0" fill="none"/>
-<path d="M30.96 157.7l1.44 0" fill="none"/>
-<path d="M30.96 144l1.44 0" fill="none"/>
-<path d="M30.96 130.3l1.44 0" fill="none"/>
-<path d="M30.96 116.6l1.44 0" fill="none"/>
-<path d="M30.96 103l1.44 0" fill="none"/>
-<path d="M30.96 89.28l1.44 0" fill="none"/>
-<path d="M30.96 75.6l1.44 0" fill="none"/>
-<path d="M30.96 61.92l1.44 0" fill="none"/>
-<path d="M30.96 48.24l1.44 0" fill="none"/>
-<path d="M30.96 34.56l1.44 0" fill="none"/>
-<path d="M30.96 20.88l1.44 0" fill="none"/>
-<path d="M30.96 7.2l1.44 0" fill="none"/>
-<path d="M32.4 280.8l0 -273.6" fill="none"/>
-</g><g style="&ff;FreeSans;&sw;0.5;&fs;8pt;&ae;">
-<text x="25.20" y="283.80" stroke="none">1900</text>
-<path d="M28.8 280.8l3.6 0" fill="none"/>
-<text x="25.20" y="229.08" stroke="none">1920</text>
-<path d="M28.8 226.1l3.6 0" fill="none"/>
-<text x="25.20" y="174.36" stroke="none">1940</text>
-<path d="M28.8 171.4l3.6 0" fill="none"/>
-<text x="25.20" y="119.64" stroke="none">1960</text>
-<path d="M28.8 116.6l3.6 0" fill="none"/>
-<text x="25.20" y="64.92" stroke="none">1980</text>
-<path d="M28.8 61.92l3.6 0" fill="none"/>
-<text x="25.20" y="10.20" stroke="none">2000</text>
-<path d="M28.8 7.2l3.6 0" fill="none"/>
-<path d="M32.4 280.8l0 -273.6" fill="none"/>
+<g style="fill:#000000;stroke:#000000;&ff;Helvetica;stroke-linecap:square;">
+<g style="&ff;FreeSans;&sw;1;&fs;13.3333px;&as;">
+<path d="M0 400l0 -400l300 0l0 400z" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<path d="M42 322l0 -80l25 0l0 80z" fill="#ccffb2" stroke="#ccffb2" stroke-width="1"/>
+</g><g style="fill:#ccffb2;stroke:#ccffb2;&ff;FreeSans;&sw;1;&fs;13.3333px;&as;">
+<path d="M42 242l0 -23l25 0l0 23z" fill="#e54c4c" stroke="#e54c4c" stroke-width="1"/>
+</g><g style="&ff;FreeSans;&sw;1;&fs;13.3333px;&as;">
+<path d="M45 337l0 -15l20 0l0 15z" fill="#e54c4c" stroke="#e54c4c" stroke-width="1"/>
+<path d="M42 337l0 0l25 0l0 0z" fill="#fefefe" stroke="#fefefe" stroke-width="1"/>
+</g><g style="fill:#fefefe;stroke:#fefefe;&ff;FreeSans;&sw;1;&fs;13.3333px;&as;">
+<path d="M42 322l0 0l25 0l0 0z" fill="#fefefe" stroke="#fefefe" stroke-width="1"/>
+<path d="M42 128l0 0l25 0l0 0z" fill="#000000" stroke="#000000" stroke-width="1"/>
+</g><g style="&ff;FreeSans;&sw;3;&fs;13.3333px;&as;">
+<path d="M20 380l260 0" fill="none"/>
+</g><g style="fill:#0066cc;stroke:#0066cc;&ff;FreeSans;&sw;3;&fs;13.3333px;&as;">
+<path d="M60 200l0 -37" fill="none"/>
+</g><g style="&ff;FreeSans;&sw;3;&fs;8px;&as;">
+<text x="9.5" y="382.5" stroke="none">Left</text>
+<text x="79.5" y="382.5" stroke="none">Middle</text>
+</g><g style="&ff;FreeSans;&sw;3;&fs;8px;&ae;">
+<text x="159.5" y="382.5" stroke="none">Right</text>
+</g><g style="&ff;FreeSans;&sw;3;&fs;10.6667px;&as;">
+<text x="74.5" y="329.5" stroke="none">First World War</text>
+<text x="54.5" y="281.5" stroke="none">Interwar</text>
+<text x="54.5" y="230.5" stroke="none"><a style="fill:blue;" xlink:href="https://example.org/wiki/Second_World_War">Second World War</a></text>
+<text x="54.5" y="127.5" stroke="none">Moon landing</text>
+</g><g style="&ff;FreeSans;&sw;1;&fs;10.6667px;&as;">
+<path d="M43 390l2 0" fill="none"/>
+<path d="M43 371l2 0" fill="none"/>
+<path d="M43 352l2 0" fill="none"/>
+<path d="M43 333l2 0" fill="none"/>
+<path d="M43 314l2 0" fill="none"/>
+<path d="M43 295l2 0" fill="none"/>
+<path d="M43 276l2 0" fill="none"/>
+<path d="M43 257l2 0" fill="none"/>
+<path d="M43 238l2 0" fill="none"/>
+<path d="M43 219l2 0" fill="none"/>
+<path d="M43 200l2 0" fill="none"/>
+<path d="M43 181l2 0" fill="none"/>
+<path d="M43 162l2 0" fill="none"/>
+<path d="M43 143l2 0" fill="none"/>
+<path d="M43 124l2 0" fill="none"/>
+<path d="M43 105l2 0" fill="none"/>
+<path d="M43 86l2 0" fill="none"/>
+<path d="M43 67l2 0" fill="none"/>
+<path d="M43 48l2 0" fill="none"/>
+<path d="M43 29l2 0" fill="none"/>
+<path d="M43 10l2 0" fill="none"/>
+<path d="M45 390l0 -380" fill="none"/>
+</g><g style="&ff;FreeSans;&sw;1;&fs;10.6667px;&ae;">
+<text x="34.5" y="394.5" stroke="none">1900</text>
+<path d="M40 390l5 0" fill="none"/>
+<text x="34.5" y="318.5" stroke="none">1920</text>
+<path d="M40 314l5 0" fill="none"/>
+<text x="34.5" y="242.5" stroke="none">1940</text>
+<path d="M40 238l5 0" fill="none"/>
+<text x="34.5" y="166.5" stroke="none">1960</text>
+<path d="M40 162l5 0" fill="none"/>
+<text x="34.5" y="90.5" stroke="none">1980</text>
+<path d="M40 86l5 0" fill="none"/>
+<text x="34.5" y="14.5" stroke="none">2000</text>
+<path d="M40 10l5 0" fill="none"/>
+<path d="M45 390l0 -380" fill="none"/>
 </g></g>
 </g>
 </svg>

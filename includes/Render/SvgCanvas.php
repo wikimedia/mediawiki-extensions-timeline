@@ -3,22 +3,37 @@
 namespace MediaWiki\Extension\Timeline\Render;
 
 /**
- * SVG output, as written by the ploticus SVG driver (svg.c by B. Traill).
+ * SVG output, as written by the ploticus SVG driver (svg.c by B. Traill), but drawn on the
+ * pixel grid of the PNG: coordinates are PNG pixels, truncated like PngCanvas does, and text
+ * sizes and line widths are those of the PNG.
  *
  * Unlike that driver, this writes no script elements, event handlers or link rectangles
  * for a timeline with links on its bars. MediaWiki refuses an SVG that has them, and the
  * links of the bars are in the image map of the PNG.
  */
 final class SvgCanvas extends Canvas {
+	/** SVG units (of the viewBox) per inch */
 	private const DPI = 72;
+	/** PNG pixels per inch */
+	private const PNG_DPI = 100;
+	/** One point of text in PNG pixels: libgd draws text at 96 dpi */
+	private const PNG_POINT = 96 / 72;
 	private const DEF_FILL = 'fill:#000000;';
 	private const DEF_STROKE = 'stroke:#000000;';
 	private const DEF_FONT = '&ff;Helvetica;';
+	/** Square caps, like the ends of a line that the PNG draws with a square brush */
+	private const DEF_CAP = 'stroke-linecap:square;';
 
 	private string $out = '';
 	/** Offset of the provisional viewBox, which finish() overwrites */
 	private int $viewBoxOffset = 0;
-	private float $height = 0.0;
+	/** Page size in inches, and in PNG pixels with the scale of PngCanvas */
+	private float $pageWidth = 0.0;
+	private float $pageHeight = 0.0;
+	private int $pixelWidth = 0;
+	private int $pixelHeight = 0;
+	private float $scaleX = 1.0;
+	private float $scaleY = 1.0;
 
 	// A moveTo is only written when a line or path starts from it.
 	private float $moveX = 0.0;
@@ -26,8 +41,8 @@ final class SvgCanvas extends Canvas {
 	private bool $moved = false;
 	private bool $lineInProgress = false;
 	private bool $pathInProgress = false;
-	private float $lastX = 0.0;
-	private float $lastY = 0.0;
+	private int $lastX = 0;
+	private int $lastY = 0;
 
 	private string $curColor = '#000000';
 	private float $curLineWidth = 1.0;
@@ -38,7 +53,12 @@ final class SvgCanvas extends Canvas {
 	private bool $styleInProgress = false;
 
 	public function begin( float $width, float $height ): void {
-		$this->height = $height * self::DPI;
+		$this->pageWidth = $width;
+		$this->pageHeight = $height;
+		$this->pixelWidth = self::trunc( $width * self::PNG_DPI );
+		$this->pixelHeight = self::trunc( $height * self::PNG_DPI );
+		$this->scaleX = $this->pixelWidth / $width;
+		$this->scaleY = $this->pixelHeight / $height;
 		$o = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n"
 			. "<!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 20010904//EN\" \n"
 			. "  \"http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd\" [ \n";
@@ -49,12 +69,12 @@ final class SvgCanvas extends Canvas {
 			. "SVG Driver by B.Traill\n-->\n"
 			. "<svg xmlns=\"http://www.w3.org/2000/svg\" \n";
 		$this->viewBoxOffset = strlen( $o );
-		$o .= sprintf( "  viewBox=\"0 0  %-5.2f %-5.2f\" \n", $width * self::DPI, $this->height )
+		$o .= sprintf( "  viewBox=\"0 0  %-5.2f %-5.2f\" \n", $width * self::DPI, $height * self::DPI )
 			. "  xmlns:xlink=\"http://www.w3.org/1999/xlink\"\n"
 			. " > \n"
 			// Room for the final transform; the typo is in the original.
 			. "<g tranform=\"translate(0,0)\"" . str_repeat( ' ', 71 ) . "\n\n"
-			. '<g style="' . self::DEF_FILL . self::DEF_STROKE . self::DEF_FONT . "\">\n";
+			. '<g style="' . self::DEF_FILL . self::DEF_STROKE . self::DEF_FONT . self::DEF_CAP . "\">\n";
 		$this->out = $o;
 	}
 
@@ -86,7 +106,8 @@ final class SvgCanvas extends Canvas {
 	public function fill(): void {
 		$this->endLine();
 		if ( $this->pathInProgress ) {
-			$this->out .= "z\" fill=\"{$this->curColor}\" stroke=\"{$this->curColor}\"/>\n";
+			// An outline of one pixel: libgd fills a rectangle one pixel past its corner.
+			$this->out .= "z\" fill=\"{$this->curColor}\" stroke=\"{$this->curColor}\" stroke-width=\"1\"/>\n";
 		}
 		$this->pathInProgress = false;
 	}
@@ -103,21 +124,24 @@ final class SvgCanvas extends Canvas {
 
 	public function text( string $align, string $s ): void {
 		$this->endLine();
-		$x = $this->moveX * self::DPI;
-		$y = $this->height - ( $this->moveY * self::DPI );
+		// libgd puts text on pixel edges: undo the shift of half a pixel of finish()
+		$x = $this->px( $this->moveX ) - 0.5;
+		$y = $this->py( $this->moveY ) - 0.5;
 		$this->align = match ( $align ) {
 			'T' => 'start',
 			'C' => 'middle',
 			default => 'end',
 		};
-		$esc = Regex::replaceCallback( '/[<>]|&(?!#(?:x|\d))/', static fn ( $m ) => match ( $m[0] ) {
+		// Numeric character references are kept, named ones are written as the PNG shows them
+		$re = '/[<>]|&(?:([A-Za-z][A-Za-z0-9]*);|(?!#(?:x|\d)))/';
+		$esc = Regex::replaceCallback( $re, static fn ( $m ) => match ( $m[0] ) {
 			'<' => '&lt;',
 			'>' => '&gt;',
-			default => '&amp;',
+			'&' => '&amp;',
+			default => self::namedEntity( $m[1] ) ?? '&amp;' . substr( $m[0], 1 ),
 		}, $s );
 		$this->printStyle();
-		$this->out .= '<text x="' . Printf::f( $x, '.2' ) . '" y="' . Printf::f( $y, '.2' )
-			. "\" stroke=\"none\">$esc</text>\n";
+		$this->out .= "<text x=\"$x\" y=\"$y\" stroke=\"none\">$esc</text>\n";
 	}
 
 	public function color( string $color ): string {
@@ -174,19 +198,27 @@ final class SvgCanvas extends Canvas {
 	 */
 	public function finish( float $x1, float $y1, float $x2, float $y2, array $regions ): void {
 		$this->endLine();
-		[ $x1, $y1, $x2, $y2 ] = [ $x1 - 0.05, $y1 - 0.05, $x2 + 0.05, $y2 + 0.05 ];
 		if ( $this->styleInProgress ) {
 			$this->out .= '</g>';
 		}
 		$this->out .= "</g>\n";
 		$this->out .= "</g>\n</svg>\n";
-		$p = self::DPI;
-		$head = '  viewBox="0 0 ' . Printf::f( ( $x2 - $x1 ) * $p, '-5.2' ) . ' '
-			. Printf::f( ( $y2 - $y1 ) * $p, '-5.2' )
+		// Crop to the same pixels as PngCanvas::finish()
+		$w = $this->pixelWidth / (float)self::PNG_DPI;
+		$h = $this->pixelHeight / (float)self::PNG_DPI;
+		$x2 = $x2 > $w || $x2 < 0.0 ? $w : $x2;
+		$y2 = $y2 > $h || $y2 < 0.0 ? $h : $y2;
+		$left = $this->px( max( $x1, 0.0 ) );
+		$top = $this->py( $y2 );
+		// One PNG pixel in SVG units
+		$unit = self::DPI / self::PNG_DPI;
+		// The PNG draws a point in the pixel right and below it: move by half a pixel
+		$head = '  viewBox="0 0 ' . Printf::f( ( $this->px( $x2 ) - $left ) * $unit, '-5.2' ) . ' '
+			. Printf::f( ( $this->py( max( $y1, 0.0 ) ) - $top ) * $unit, '-5.2' )
 			. "\"      \n  xmlns:xlink=\"http://www.w3.org/1999/xlink\"\n"
 			. ">\n"
-			. '<g transform="translate(' . Printf::f( $x1 * $p * -1.0, '-5.2' ) . ','
-			. Printf::f( ( $this->height - ( $y2 * $p ) ) * -1.0, '-5.2' ) . ')" >';
+			. '<g transform="translate(' . Printf::f( ( 0.5 - $left ) * $unit, '-5.2' ) . ','
+			. Printf::f( ( 0.5 - $top ) * $unit, '-5.2' ) . ') scale(' . Printf::g( $unit ) . ')" >';
 		// Written over the provisional header without truncating it
 		$this->out = substr_replace( $this->out, $head, $this->viewBoxOffset, strlen( $head ) );
 	}
@@ -204,9 +236,9 @@ final class SvgCanvas extends Canvas {
 			'middle' => '&am;',
 			'end' => '&ae;',
 		};
-		$new = sprintf( 'style="%s%s%s&sw;%3.1f;&fs;%dpt;%s"', $fill === self::DEF_FILL ? '' : $fill,
+		$new = sprintf( 'style="%s%s%s&sw;%s;&fs;%spx;%s"', $fill === self::DEF_FILL ? '' : $fill,
 			$stroke === self::DEF_STROKE ? '' : $stroke, $font === self::DEF_FONT ? '' : $font,
-			$this->curLineWidth, $this->pointSize, $align );
+			self::linePixels( $this->curLineWidth ), Printf::g( $this->pointSize * self::PNG_POINT ), $align );
 		if ( $new !== $this->style ) {
 			if ( $this->styleInProgress ) {
 				$this->out .= '</g>';
@@ -217,18 +249,32 @@ final class SvgCanvas extends Canvas {
 		}
 	}
 
-	private function point( string $abs, string $rel, float $x, float $y ): void {
-		$x *= self::DPI;
-		$y = $this->height - ( $y * self::DPI );
+	private function point( string $abs, string $rel, float $fx, float $fy ): void {
+		$x = $this->px( $fx );
+		$y = $this->py( $fy );
 		if ( !$this->pathInProgress ) {
 			$this->printStyle();
-			$this->out .= '<path d="' . $abs . Printf::g( $x, 4 ) . ' ' . Printf::g( $y, 4 );
+			$this->out .= "<path d=\"$abs$x $y";
 			$this->pathInProgress = true;
 		} else {
-			$this->out .= $rel . Printf::g( $x - $this->lastX, 4 ) . ' ' . Printf::g( $y - $this->lastY, 4 );
+			$this->out .= $rel . ( $x - $this->lastX ) . ' ' . ( $y - $this->lastY );
 		}
 		$this->lastX = $x;
 		$this->lastY = $y;
+	}
+
+	/**
+	 * PNG pixel column of a point, as PngCanvas computes it.
+	 */
+	private function px( float $x ): int {
+		return self::trunc( $x * $this->scaleX );
+	}
+
+	/**
+	 * PNG pixel row of a point, as PngCanvas computes it.
+	 */
+	private function py( float $y ): int {
+		return $this->pixelHeight - self::trunc( $y * $this->scaleY );
 	}
 
 	/**

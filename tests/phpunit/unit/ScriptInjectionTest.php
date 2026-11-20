@@ -359,4 +359,14 @@ class ScriptInjectionTest extends MediaWikiUnitTestCase {
 		// A character reference in the text stays one
 		$this->assertContains( 'R&D <1> A', $texts );
 	}
+
+	public function testNamedEntityIsTheCharacterLikeInPng(): void {
+		// libgd draws an HTML entity as its character; an unknown name stays text
+		$svg = self::render( self::HEADER
+			. "PlotData =\n  bar:x from:1900 till:1950 color:red text:\"a&nbsp;b&ndash;c &bogus;\"\n"
+			. "TextData =\n  pos:(60,30) text:\"<1>&nbsp;&quot;&bogus;\"\n" );
+		$texts = $this->texts( $svg );
+		$this->assertContains( "a\u{00A0}b\u{2013}c &bogus;", $texts );
+		$this->assertContains( "<1>\u{00A0}\"&bogus;", $texts );
+	}
 }

@@ -112,13 +112,13 @@ class RenderLimitsTest extends MediaWikiUnitTestCase {
 	}
 
 	public static function provideFontSizes(): iterable {
-		yield 'over the limit of the Plotter' => [ '15000', '100pt' ];
+		yield 'over the limit of the Plotter' => [ '15000', '133.333px' ];
 		// These sizes are kept: existing timelines have them
-		yield 'large' => [ '40', '40pt' ];
-		yield 'small' => [ '5', '5pt' ];
-		yield 'usual' => [ '12', '12pt' ];
-		yield 'name' => [ 'XL', '17pt' ];
-		yield 'word' => [ 'Large', '13pt' ];
+		yield 'large' => [ '40', '53.3333px' ];
+		yield 'small' => [ '5', '6.66667px' ];
+		yield 'usual' => [ '12', '16px' ];
+		yield 'name' => [ 'XL', '24px' ];
+		yield 'word' => [ 'Large', '18.6667px' ];
 	}
 
 	/**
@@ -127,12 +127,13 @@ class RenderLimitsTest extends MediaWikiUnitTestCase {
 	public function testPlotDataFontSizeIsLimited( string $fontSize, string $expected ): void {
 		$svg = self::render( self::HEADER
 			. "PlotData =\n  bar:A from:1900 till:2000 fontsize:$fontSize text:Label\n" );
-		$this->assertMatchesRegularExpression( '/&fs;' . $expected . ';&\w+;">\n<text [^>]*>Label</', $svg );
+		$this->assertMatchesRegularExpression(
+			'/&fs;' . preg_quote( $expected, '/' ) . ';&\w+;">\n<text [^>]*>Label</', $svg );
 	}
 
 	public static function providePlotterTextSizes(): iterable {
-		yield 'over the limit' => [ '5000', '100pt' ];
-		yield 'under the limit' => [ '40', '40pt' ];
+		yield 'over the limit' => [ '5000', '133.333px' ];
+		yield 'under the limit' => [ '40', '53.3333px' ];
 	}
 
 	/**
@@ -141,7 +142,8 @@ class RenderLimitsTest extends MediaWikiUnitTestCase {
 	public function testPlotterLimitsTextSize( string $size, string $expected ): void {
 		$svg = self::plot( "#proc page\n  pagesize: 4 3\n  dopagebox: no\n"
 			. "#proc annotate\n  location: 1 1\n  textdetails: size=$size\n  text: Label\n" );
-		$this->assertMatchesRegularExpression( '/&fs;' . $expected . ';&\w+;">\n<text [^>]*>Label</', $svg );
+		$this->assertMatchesRegularExpression(
+			'/&fs;' . preg_quote( $expected, '/' ) . ';&\w+;">\n<text [^>]*>Label</', $svg );
 	}
 
 	public function testTextSegmentsOfTextDataAreLimited(): void {

@@ -32,8 +32,8 @@ const EXIT_INTERNAL = 70;
 // Largest SVG to write. Timeline.php checks the size again before it verifies the file.
 const MAX_SVG_SIZE = 5 * 1024 * 1024;
 
-// Largest width and height of the SVG in pixels. The image is at most 1600x2000, but text can
-// extend the SVG past the image. rsvg-convert makes a PNG of this size.
+// Largest width and height of the SVG in pixels. SvgCanvas crops the SVG to the image, which
+// is at most 1600x2000, so this is a second check. rsvg-convert makes a PNG of this size.
 const MAX_SVG_PIXELS = 10000;
 // Largest area of the SVG in pixels. The largest image has 3.2 million.
 const MAX_SVG_AREA = 16000000;

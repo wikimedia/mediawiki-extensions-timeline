@@ -29,6 +29,8 @@ final class Compiler {
 	private const PLACEHOLDER = "\x01";
 	/** Bytes of a line of the error report; at most 11 errors are reported */
 	private const MAX_ERROR_LINE = 1000;
+	/** Point sizes of the font size names XS, S, M, L and XL */
+	private const TEXT_SIZES = [ '6', '8', '10', '14', '18' ];
 	private const LINK_COLOR = 'brightblue';
 
 	// Encoded forms of special characters, see encodeInput()
@@ -2143,7 +2145,8 @@ final class Compiler {
 		$pa = &$this->plotArea;
 		$canvas = $this->backgroundColors['canvas'] ?? null;
 
-		$this->script .= "#proc page\n  dopagebox: no\n  pagesize: " . $s( $this->image['width'] ) . ' '
+		// The page box makes the whole page part of the image, also in the SVG
+		$this->script .= "#proc page\n  dopagebox: yes\n  pagesize: " . $s( $this->image['width'] ) . ' '
 			. $s( $this->image['height'] ) . "\n";
 		if ( $canvas !== null ) {
 			$this->script .= '  backgroundcolor: ' . $s( $canvas ) . "\n";
@@ -2387,14 +2390,13 @@ final class Compiler {
 		$svg = str_replace( '([inc1])', $scriptSvg1, $this->script );
 		$svg = str_replace( '([inc2])', $scriptSvg2, $svg );
 		$svg = str_replace( '([inc3])', '', $svg );
-		$svg = self::replaceSizes( $svg, [ '7', '8.9', '10.5', '13', '17' ] );
-		$svg = Regex::replaceCallback( '/(\n  location:.*)/', fn ( $m ) => $this->shiftOnePixelForSvg( $m[1] ), $svg );
+		// The same sizes and positions as the PNG: SvgCanvas scales the text like libgd does.
+		$svg = self::replaceSizes( $svg, self::TEXT_SIZES );
 
-		$png = Regex::replace( '/dopagebox: no/', 'dopagebox: yes', $this->script, 1 );
-		$png = str_replace( '([inc1])', $scriptPng1, $png );
+		$png = str_replace( '([inc1])', $scriptPng1, $this->script );
 		$png = str_replace( '([inc2])', $scriptPng2, $png );
 		$png = str_replace( '([inc3])', $scriptPng3, $png );
-		$png = self::replaceSizes( $png, [ '6', '8', '10', '14', '18' ] );
+		$png = self::replaceSizes( $png, self::TEXT_SIZES );
 
 		return [
 			'svg' => self::decodeScript( $svg ),
@@ -2612,10 +2614,12 @@ final class Compiler {
 		$text3 = self::encodeHtml( $text2 );
 		if ( $text2 !== $text3 ) {
 			// placeholder, replaced by the real text after SVG generation
-			// encodeInput() hides "&", so encodeHtml() did not see it. Encode each "&" that does
-			// not start a character reference, which a text can have (&#32; or &amp;).
-			$this->textsSvg[] = Regex::replace(
-				'/&(?!#[0-9]+;|#x[0-9a-fA-F]+;|(?:amp|lt|gt|quot|apos);)/', '&#38;', self::decodeInput( $text3 ) );
+			// encodeInput() hides "&", so encodeHtml() did not see it. Keep numeric character
+			// references (&#32;), write named ones (&nbsp;) as the PNG shows them, and encode
+			// each other "&".
+			$this->textsSvg[] = Regex::replaceCallback( '/&(?:([A-Za-z][A-Za-z0-9]*);|(?!#[0-9]+;|#x[0-9a-fA-F]+;))/',
+				static fn ( $m ) => ( $m[1] ?? '' ) !== '' ? Canvas::namedEntity( $m[1] ) ?? "&#38;$m[1];" : '&#38;',
+				self::decodeInput( $text3 ) );
 			$text3 = self::PLACEHOLDER . ( count( $this->textsSvg ) - 1 ) . self::PLACEHOLDER;
 			$text3 .= str_repeat( 'x', max( 0, strlen( $text2 ) - strlen( $text3 ) ) );
 		}
@@ -2878,20 +2882,6 @@ final class Compiler {
 			}
 			$this->script .= "\n";
 		}
-	}
-
-	private function shiftOnePixelForSvg( string $line ): string {
-		$line = Regex::replace( '/location:\s*/', '', $line, 1 );
-		$xy = self::split( ' ', $line );
-		$posx = $xy[0] ?? '';
-		$posy = $xy[1] ?? '';
-		$this->shiftY( $posy, 0 );
-		if ( !Regex::match( '/(s)/', self::str( $this->posy1 ) ) ) {
-			$posy = self::str( self::num( $posy ) + 0.01 );
-		} else {
-			$posy = $this->shiftY( $posy, 0.01, true );
-		}
-		return "\n  location: $posx $posy";
 	}
 
 	// ---------------------------------------------------------------- output post-processing
