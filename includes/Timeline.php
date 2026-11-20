@@ -27,7 +27,7 @@ class Timeline implements ParserFirstCallInitHook {
 	/**
 	 * Bump when some change requires re-rendering all timelines
 	 */
-	private const int CACHE_VERSION = 4;
+	private const int CACHE_VERSION = 5;
 
 	/** Bytes of file.err, and of the output of the script, that are shown */
 	private const int MAX_ERROR_SIZE = 64 * 1024;
@@ -65,9 +65,8 @@ class Timeline implements ParserFirstCallInitHook {
 
 		$parser->addTrackingCategory( 'timeline-tracking-category' );
 
-		$options = [
-			'font' => self::determineFont( $args['font'] ?? '' ),
-		];
+		// The SVG has one font, so the font attribute of the tag has no effect
+		$options = [];
 		if ( $timelinesrc === null ) {
 			$timelinesrc = '';
 		}
@@ -174,7 +173,6 @@ class Timeline implements ParserFirstCallInitHook {
 			->includeStderr()
 			->environment( [
 				'ET_ARTICLEPATH' => MediaWikiServices::getInstance()->getUrlUtils()->expand( $wgArticlePath ) ?? '',
-				'ET_FONTFILE' => $options['font'],
 				'ET_PHP' => $wgPhpCli,
 			] );
 		self::addScript( $command, 'renderTimeline.sh' );
@@ -312,23 +310,6 @@ class Timeline implements ParserFirstCallInitHook {
 				wfDebug( __METHOD__ . ": Unable to remove directory $dir\n." );
 			}
 		}
-	}
-
-	/**
-	 * Given a user's input of font, identify the font family of the SVG text
-	 *
-	 * @param string $input
-	 * @return string the name of the font file, which is the font family
-	 */
-	private static function determineFont( string $input ): string {
-		global $wgTimelineFonts, $wgTimelineFontFile;
-		// Try the user-specified font, if invalid, use "default"
-		$fullPath = $wgTimelineFonts[$input] ?? $wgTimelineFonts['default'] ?? false;
-		if ( $fullPath !== false ) {
-			return basename( $fullPath );
-		}
-		// Try using deprecated globals
-		return $wgTimelineFontFile;
 	}
 
 	/**

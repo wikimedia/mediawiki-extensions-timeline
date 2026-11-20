@@ -20,47 +20,48 @@ SVG Driver by B.Traill
  width="500" height="105">
 <g transform="translate(0.36 ,0.36 ) scale(0.72)" >                                              
 
-<g style="fill:#000000;stroke:#000000;&ff;Helvetica;stroke-linecap:square;">
-<g style="&ff;FreeSans;&sw;1;&fs;13.3333px;&as;">
+<g style="fill:#202122;stroke:#202122;&ff;sans-serif;stroke-linecap:square;">
+<g style="&sw;1;&fs;13.3333px;&as;">
 <path d="M0 105l0 -105l500 0l0 105z" fill="#b2b2b2" stroke="#b2b2b2" stroke-width="1"/>
-</g><g style="fill:#666666;stroke:#666666;&ff;FreeSans;&sw;1;&fs;10.6667px;&as;">
+</g><g style="fill:#666666;stroke:#666666;&sw;1;&fs;10.6667px;&as;">
 <path d="M25 75l0 -60" fill="none"/>
-</g><g style="&ff;FreeSans;&sw;1;&fs;10.6667px;&as;">
+</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
 <path d="M25 80l0 -5" fill="none"/>
-</g><g style="fill:#666666;stroke:#666666;&ff;FreeSans;&sw;1;&fs;10.6667px;&as;">
+</g><g style="fill:#666666;stroke:#666666;&sw;1;&fs;10.6667px;&as;">
 <path d="M175 75l0 -60" fill="none"/>
-</g><g style="&ff;FreeSans;&sw;1;&fs;10.6667px;&as;">
+</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
 <path d="M175 80l0 -5" fill="none"/>
-</g><g style="fill:#666666;stroke:#666666;&ff;FreeSans;&sw;1;&fs;10.6667px;&as;">
+</g><g style="fill:#666666;stroke:#666666;&sw;1;&fs;10.6667px;&as;">
 <path d="M325 75l0 -60" fill="none"/>
-</g><g style="&ff;FreeSans;&sw;1;&fs;10.6667px;&as;">
+</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
 <path d="M325 80l0 -5" fill="none"/>
-</g><g style="fill:#666666;stroke:#666666;&ff;FreeSans;&sw;1;&fs;10.6667px;&as;">
+</g><g style="fill:#666666;stroke:#666666;&sw;1;&fs;10.6667px;&as;">
 <path d="M475 75l0 -60" fill="none"/>
-</g><g style="&ff;FreeSans;&sw;1;&fs;10.6667px;&as;">
+</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
 <path d="M475 80l0 -5" fill="none"/>
 <path d="M25 75l450 0" fill="none"/>
+</g><g style="&sw;1;&fs;10.6667px;&as;">
 <path d="M25 30l225 0l0 -15l-225 0z" fill="#b2ccff" stroke="#b2ccff" stroke-width="1"/>
-</g><g style="fill:#b2ccff;stroke:#b2ccff;&ff;FreeSans;&sw;1;&fs;10.6667px;&as;">
+</g><g style="fill:#b2ccff;stroke:#b2ccff;&sw;1;&fs;10.6667px;&as;">
 <path d="M55 45l420 0l0 -15l-420 0z" fill="#ff9e23" stroke="#ff9e23" stroke-width="1"/>
-</g><g style="fill:#ff9e23;stroke:#ff9e23;&ff;FreeSans;&sw;1;&fs;10.6667px;&as;">
+</g><g style="fill:#ff9e23;stroke:#ff9e23;&sw;1;&fs;10.6667px;&as;">
 <path d="M100 60l75 0l0 -15l-75 0z" fill="#b2ccff" stroke="#b2ccff" stroke-width="1"/>
-</g><g style="fill:#b2ccff;stroke:#b2ccff;&ff;FreeSans;&sw;1;&fs;10.6667px;&as;">
+</g><g style="fill:#b2ccff;stroke:#b2ccff;&sw;1;&fs;10.6667px;&as;">
 <path d="M175 30l150 0l0 -15l-150 0z" fill="#b2ccff" stroke="#b2ccff" stroke-width="1"/>
 <path d="M250 75l150 0l0 -15l-150 0z" fill="#ff9e23" stroke="#ff9e23" stroke-width="1"/>
-</g><g style="&ff;FreeSans;&sw;1;&fs;13.3333px;&as;">
+</g><g style="&sw;1;&fs;13.3333px;&as;">
 <text x="27.5" y="28.5" stroke="none">First member</text>
 <text x="58.5" y="43.5" stroke="none">Second member</text>
 <text x="103.5" y="58.5" stroke="none">Third member</text>
 <text x="178.5" y="28.5" stroke="none">Fourth</text>
-<text x="253.5" y="73.5" stroke="none"><a style="fill:blue;" xlink:href="https://example.org/wiki/Solo_artist">Solo artist</a></text>
-</g><g style="&ff;FreeSans;&sw;1;&fs;10.6667px;&ae;">
+<text x="253.5" y="73.5" stroke="none"><a style="fill:#36c;" xlink:href="https://example.org/wiki/Solo_artist">Solo artist</a></text>
+</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&ae;">
 <text x="18.5" y="26.5" stroke="none"></text>
 <text x="18.5" y="41.5" stroke="none"></text>
 <text x="18.5" y="56.5" stroke="none"></text>
 <text x="18.5" y="71.5" stroke="none">Solo</text>
 <path d="M25 75l0 -60" fill="none"/>
-</g><g style="&ff;FreeSans;&sw;1;&fs;10.6667px;&am;">
+</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&am;">
 <text x="24.5" y="93.5" stroke="none">1960</text>
 <path d="M25 80l0 -5" fill="none"/>
 <text x="174.5" y="93.5" stroke="none">1970</text>
@@ -70,10 +71,11 @@ SVG Driver by B.Traill
 <text x="474.5" y="93.5" stroke="none">1990</text>
 <path d="M475 80l0 -5" fill="none"/>
 <path d="M25 75l450 0" fill="none"/>
-<path d="M33 -11l0 -12l12 0l0 12z" fill="#b2ccff" stroke="#b2ccff" stroke-width="1"/>
-</g><g style="&ff;FreeSans;&sw;1;&fs;10.6667px;&as;">
+</g><g style="&sw;1;&fs;10.6667px;&am;">
+<rect x="33" y="-23" width="12" height="12" rx="2" fill="#b2ccff" stroke="#b2ccff" stroke-width="1"/>
+</g><g style="&sw;1;&fs;10.6667px;&as;">
 <text x="54.5" y="-11.5" stroke="none">Member</text>
-<path d="M33 6l0 -12l12 0l0 12z" fill="#ff9e23" stroke="#ff9e23" stroke-width="1"/>
+<rect x="33" y="-6" width="12" height="12" rx="2" fill="#ff9e23" stroke="#ff9e23" stroke-width="1"/>
 <text x="54.5" y="5.5" stroke="none">Leader</text>
 </g></g>
 </g>

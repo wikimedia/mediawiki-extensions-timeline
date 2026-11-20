@@ -39,12 +39,6 @@
 		"timeline-tracking-category"
 	],
 	"config": {
-		"TimelineFonts": {
-			"value": {}
-		},
-		"TimelineFontFile": {
-			"value": "FreeSans"
-		},
 		"TimelineFileBackend": {
 			"value": ""
 		}

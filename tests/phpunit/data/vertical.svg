@@ -20,33 +20,33 @@ SVG Driver by B.Traill
  width="300" height="400">
 <g transform="translate(0.36 ,0.36 ) scale(0.72)" >                                              
 
-<g style="fill:#000000;stroke:#000000;&ff;Helvetica;stroke-linecap:square;">
-<g style="&ff;FreeSans;&sw;1;&fs;13.3333px;&as;">
+<g style="fill:#202122;stroke:#202122;&ff;sans-serif;stroke-linecap:square;">
+<g style="&sw;1;&fs;13.3333px;&as;">
 <path d="M0 400l0 -400l300 0l0 400z" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
 <path d="M42 322l0 -80l25 0l0 80z" fill="#ccffb2" stroke="#ccffb2" stroke-width="1"/>
-</g><g style="fill:#ccffb2;stroke:#ccffb2;&ff;FreeSans;&sw;1;&fs;13.3333px;&as;">
+</g><g style="fill:#ccffb2;stroke:#ccffb2;&sw;1;&fs;13.3333px;&as;">
 <path d="M42 242l0 -23l25 0l0 23z" fill="#e54c4c" stroke="#e54c4c" stroke-width="1"/>
-</g><g style="&ff;FreeSans;&sw;1;&fs;13.3333px;&as;">
+</g><g style="&sw;1;&fs;13.3333px;&as;">
 <path d="M45 337l0 -15l20 0l0 15z" fill="#e54c4c" stroke="#e54c4c" stroke-width="1"/>
 <path d="M42 337l0 0l25 0l0 0z" fill="#fefefe" stroke="#fefefe" stroke-width="1"/>
-</g><g style="fill:#fefefe;stroke:#fefefe;&ff;FreeSans;&sw;1;&fs;13.3333px;&as;">
+</g><g style="fill:#fefefe;stroke:#fefefe;&sw;1;&fs;13.3333px;&as;">
 <path d="M42 322l0 0l25 0l0 0z" fill="#fefefe" stroke="#fefefe" stroke-width="1"/>
-<path d="M42 128l0 0l25 0l0 0z" fill="#000000" stroke="#000000" stroke-width="1"/>
-</g><g style="&ff;FreeSans;&sw;3;&fs;13.3333px;&as;">
+<path d="M42 128l0 0l25 0l0 0z" fill="#202122" stroke="#202122" stroke-width="1"/>
+</g><g style="&sw;3;&fs;13.3333px;&as;">
 <path d="M20 380l260 0" fill="none"/>
-</g><g style="fill:#0066cc;stroke:#0066cc;&ff;FreeSans;&sw;3;&fs;13.3333px;&as;">
+</g><g style="fill:#0066cc;stroke:#0066cc;&sw;3;&fs;13.3333px;&as;">
 <path d="M60 200l0 -37" fill="none"/>
-</g><g style="&ff;FreeSans;&sw;3;&fs;8px;&as;">
+</g><g style="&sw;3;&fs;8px;&as;">
 <text x="9.5" y="382.5" stroke="none">Left</text>
 <text x="79.5" y="382.5" stroke="none">Middle</text>
-</g><g style="&ff;FreeSans;&sw;3;&fs;8px;&ae;">
+</g><g style="&sw;3;&fs;8px;&ae;">
 <text x="159.5" y="382.5" stroke="none">Right</text>
-</g><g style="&ff;FreeSans;&sw;3;&fs;10.6667px;&as;">
+</g><g style="&sw;3;&fs;10.6667px;&as;">
 <text x="74.5" y="329.5" stroke="none">First World War</text>
 <text x="54.5" y="281.5" stroke="none">Interwar</text>
-<text x="54.5" y="230.5" stroke="none"><a style="fill:blue;" xlink:href="https://example.org/wiki/Second_World_War">Second World War</a></text>
+<text x="54.5" y="230.5" stroke="none"><a style="fill:#36c;" xlink:href="https://example.org/wiki/Second_World_War">Second World War</a></text>
 <text x="54.5" y="127.5" stroke="none">Moon landing</text>
-</g><g style="&ff;FreeSans;&sw;1;&fs;10.6667px;&as;">
+</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
 <path d="M43 390l2 0" fill="none"/>
 <path d="M43 371l2 0" fill="none"/>
 <path d="M43 352l2 0" fill="none"/>
@@ -69,7 +69,7 @@ SVG Driver by B.Traill
 <path d="M43 29l2 0" fill="none"/>
 <path d="M43 10l2 0" fill="none"/>
 <path d="M45 390l0 -380" fill="none"/>
-</g><g style="&ff;FreeSans;&sw;1;&fs;10.6667px;&ae;">
+</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&ae;">
 <text x="34.5" y="394.5" stroke="none">1900</text>
 <path d="M40 390l5 0" fill="none"/>
 <text x="34.5" y="318.5" stroke="none">1920</text>

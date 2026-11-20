@@ -8,6 +8,10 @@ namespace MediaWiki\Extension\Timeline\Render;
  * Ops that one of the two devices ignores have an empty default implementation.
  */
 abstract class Canvas {
+	/** Parts of the chart, see part() */
+	public const PART_AXIS = 'axis';
+	public const PART_SWATCH = 'swatch';
+
 	private const COLOR_NAMES = [
 		'white' => [ 1, 1, 1 ], 'black' => [ 0, 0, 0 ], 'transparent' => [ 1, 1, 1 ],
 		'yellow' => [ 1, 1, 0 ], 'yellow2' => [ 0.92, 0.92, 0 ], 'dullyellow' => [ 1, 0.9, 0.6 ],
@@ -84,6 +88,12 @@ abstract class Canvas {
 	}
 
 	public function font( string $font ): void {
+	}
+
+	/**
+	 * Start a part of the chart (PART_AXIS, PART_SWATCH), or end it with ''.
+	 */
+	public function part( string $part ): void {
 	}
 
 	/**

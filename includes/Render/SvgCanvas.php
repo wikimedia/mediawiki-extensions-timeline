@@ -8,6 +8,10 @@ namespace MediaWiki\Extension\Timeline\Render;
  * truncated like that driver did, and text sizes and line widths are those of libgd. The
  * image map of MapCanvas has the same pixels.
  *
+ * The style is that of the charts of the Chart extension: a sans-serif font that each
+ * browser has, the Codex colors for the default (black) text and lines, axes in the subtle
+ * color, and legend swatches with round corners. The colors that a timeline gives stay.
+ *
  * Unlike the SVG driver, this writes no script elements, event handlers or link rectangles
  * for a timeline with links on its bars. MediaWiki refuses an SVG that has them, and the
  * links of the bars are in the image map.
@@ -21,9 +25,16 @@ final class SvgCanvas extends Canvas {
 	private const PNG_POINT = 96 / 72;
 	/** Line widths of libgd: square brushes of 1 to 8 pixels */
 	private const BRUSHES = 8;
-	private const DEF_FILL = 'fill:#000000;';
-	private const DEF_STROKE = 'stroke:#000000;';
-	private const DEF_FONT = '&ff;Helvetica;';
+	/** Codex color-base, for the default black */
+	private const COLOR_BASE = '#202122';
+	/** Codex color-subtle, for the default black of an axis */
+	private const COLOR_SUBTLE = '#54595d';
+	private const DEF_FILL = 'fill:' . self::COLOR_BASE . ';';
+	private const DEF_STROKE = 'stroke:' . self::COLOR_BASE . ';';
+	/** Corner radius of a legend swatch in pixels: Codex border-radius-base */
+	private const SWATCH_RADIUS = 2;
+	/** The font of the Chart extension. An SVG in an <img> can only use the fonts of the system. */
+	private const DEF_FONT = '&ff;sans-serif;';
 	/** Square caps, like the ends of a line that libgd drew with a square brush */
 	private const DEF_CAP = 'stroke-linecap:square;';
 
@@ -46,10 +57,15 @@ final class SvgCanvas extends Canvas {
 	private bool $pathInProgress = false;
 	private int $lastX = 0;
 	private int $lastY = 0;
+	/** Part of the chart, see Canvas::part() */
+	private string $part = '';
+	/** Offset of the path in progress, and its bounding box in pixels */
+	private int $pathStart = 0;
+	/** @var int[] */
+	private array $pathBox = [];
 
 	private string $curColor = '#000000';
 	private float $curLineWidth = 1.0;
-	private string $fontName = 'Helvetica';
 	private int $pointSize = 10;
 	private string $align = 'start';
 	private string $style = '';
@@ -109,8 +125,18 @@ final class SvgCanvas extends Canvas {
 	public function fill(): void {
 		$this->endLine();
 		if ( $this->pathInProgress ) {
+			$color = $this->shownColor();
 			// An outline of one pixel: libgd fills a rectangle one pixel past its corner.
-			$this->out .= "z\" fill=\"{$this->curColor}\" stroke=\"{$this->curColor}\" stroke-width=\"1\"/>\n";
+			$paint = "fill=\"$color\" stroke=\"$color\" stroke-width=\"1\"/>\n";
+			if ( $this->part === self::PART_SWATCH ) {
+				// Round corners, like the legend icons of the Chart extension
+				[ $x1, $y1, $x2, $y2 ] = $this->pathBox;
+				$this->out = substr( $this->out, 0, $this->pathStart ) . '<rect x="' . $x1 . '" y="' . $y1
+					. '" width="' . ( $x2 - $x1 ) . '" height="' . ( $y2 - $y1 ) . '" rx="'
+					. self::SWATCH_RADIUS . "\" $paint";
+			} else {
+				$this->out .= "z\" $paint";
+			}
 		}
 		$this->pathInProgress = false;
 	}
@@ -182,11 +208,9 @@ final class SvgCanvas extends Canvas {
 		$this->pointSize = $points;
 	}
 
-	public function font( string $font ): void {
+	public function part( string $part ): void {
 		$this->endLine();
-		$font = str_starts_with( $font, '/' ) ? substr( $font, 1 ) : $font;
-		// A font file of the configuration is the font family of the same name
-		$this->fontName = Regex::replace( '/\.(?:ttf|otf)$/i', '', $font );
+		$this->part = $part;
 	}
 
 	public function lineWidth( float $width ): void {
@@ -233,16 +257,16 @@ final class SvgCanvas extends Canvas {
 	}
 
 	private function printStyle(): void {
-		$font = '&ff;' . $this->fontName . ';';
-		$fill = "fill:{$this->curColor};";
-		$stroke = "stroke:{$this->curColor};";
+		$color = $this->shownColor();
+		$fill = "fill:$color;";
+		$stroke = "stroke:$color;";
 		$align = match ( $this->align ) {
 			'start' => '&as;',
 			'middle' => '&am;',
 			'end' => '&ae;',
 		};
-		$new = sprintf( 'style="%s%s%s&sw;%s;&fs;%spx;%s"', $fill === self::DEF_FILL ? '' : $fill,
-			$stroke === self::DEF_STROKE ? '' : $stroke, $font === self::DEF_FONT ? '' : $font,
+		$new = sprintf( 'style="%s%s&sw;%s;&fs;%spx;%s"', $fill === self::DEF_FILL ? '' : $fill,
+			$stroke === self::DEF_STROKE ? '' : $stroke,
 			max( 0, min( self::trunc( $this->curLineWidth ), self::BRUSHES - 1 ) ) + 1,
 			Printf::g( $this->pointSize * self::PNG_POINT ), $align );
 		if ( $new !== $this->style ) {
@@ -260,13 +284,27 @@ final class SvgCanvas extends Canvas {
 		$y = $this->py( $fy );
 		if ( !$this->pathInProgress ) {
 			$this->printStyle();
+			$this->pathStart = strlen( $this->out );
+			$this->pathBox = [ $x, $y, $x, $y ];
 			$this->out .= "<path d=\"$abs$x $y";
 			$this->pathInProgress = true;
 		} else {
 			$this->out .= $rel . ( $x - $this->lastX ) . ' ' . ( $y - $this->lastY );
+			$this->pathBox = [ min( $this->pathBox[0], $x ), min( $this->pathBox[1], $y ),
+				max( $this->pathBox[2], $x ), max( $this->pathBox[3], $y ) ];
 		}
 		$this->lastX = $x;
 		$this->lastY = $y;
+	}
+
+	/**
+	 * The color to write: the default black is a Codex color, the subtle one on an axis.
+	 */
+	private function shownColor(): string {
+		if ( $this->curColor !== '#000000' ) {
+			return $this->curColor;
+		}
+		return $this->part === self::PART_AXIS ? self::COLOR_SUBTLE : self::COLOR_BASE;
 	}
 
 	/**

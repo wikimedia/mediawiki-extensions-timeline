@@ -2,10 +2,9 @@
 /**
  * Render an EasyTimeline: reads ./file, writes file.svg and file.map, or file.err.
  *
- * Usage: php EasyTimeline.php <article path> <font name>
+ * Usage: php EasyTimeline.php <article path>
  *
- * The font name is the font family of the SVG text. The SVG width and height are printed
- * on stdout.
+ * The SVG width and height are printed on stdout.
  */
 
 namespace MediaWiki\Extension\Timeline\Render;
@@ -57,14 +56,14 @@ function internalError( string $reason ): never {
 	exit( EXIT_INTERNAL );
 }
 
-[ , $articlePath, $fontName ] = $argv + [ '', '/$1', 'FreeSans' ];
+[ , $articlePath ] = $argv + [ '', '/$1' ];
 $source = file_get_contents( 'file' );
 $compiler = new Compiler( $articlePath );
 try {
 	$scripts = $compiler->compile( $source === false ? '' : $source );
 
 	$svg = new SvgCanvas( false );
-	( new Plotter( $svg, $fontName ) )->run( $scripts['svg'] );
+	( new Plotter( $svg ) )->run( $scripts['svg'] );
 	// MediaWiki checks the SVG like an upload and stores it, so bound its size.
 	$svgText = $compiler->fixSvg( $svg->result() );
 	if ( strlen( $svgText ) > MAX_SVG_SIZE ) {
@@ -84,7 +83,7 @@ try {
 	}
 
 	$map = new MapCanvas( $scripts['hasMap'] );
-	( new Plotter( $map, $fontName ) )->run( $scripts['map'] );
+	( new Plotter( $map ) )->run( $scripts['map'] );
 	// Only a timeline with links has an image map
 	if ( $map->map() !== null ) {
 		file_put_contents( 'file.map', Compiler::fixMap( $map->map() ) );

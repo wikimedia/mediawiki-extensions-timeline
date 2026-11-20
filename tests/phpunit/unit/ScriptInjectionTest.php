@@ -35,7 +35,7 @@ class ScriptInjectionTest extends MediaWikiUnitTestCase {
 
 	private static function plot( string $script ): string {
 		$svg = new SvgCanvas( false );
-		( new Plotter( $svg, 'FreeSans' ) )->run( $script );
+		( new Plotter( $svg ) )->run( $script );
 		return $svg->result();
 	}
 
@@ -172,7 +172,7 @@ class ScriptInjectionTest extends MediaWikiUnitTestCase {
 		$scripts = $compiler->compile( self::HEADER
 			. "TextData =\n  pos:(10,50) link:https://link.example/ text:\"$text\"\n" );
 		$mapCanvas = new MapCanvas( $scripts['hasMap'] );
-		( new Plotter( $mapCanvas, 'FreeSans' ) )->run( $scripts['map'] );
+		( new Plotter( $mapCanvas ) )->run( $scripts['map'] );
 		$map = Compiler::fixMap( $mapCanvas->map() ?? '' );
 		$this->assertStringNotContainsString( 'other.example', $map );
 		$this->assertSame( 1, substr_count( $map, '<area ' ) );
@@ -319,7 +319,7 @@ class ScriptInjectionTest extends MediaWikiUnitTestCase {
 		$this->assertContains( '@DEVICE x@@y', $texts );
 		$this->assertContains( 't @PLVERSION', $texts );
 		$mapCanvas = new MapCanvas( $scripts['hasMap'] );
-		( new Plotter( $mapCanvas, 'FreeSans' ) )->run( $scripts['map'] );
+		( new Plotter( $mapCanvas ) )->run( $scripts['map'] );
 		$this->assertStringContainsString( '%40DEVICE', (string)$mapCanvas->map() );
 	}
 
@@ -335,7 +335,7 @@ class ScriptInjectionTest extends MediaWikiUnitTestCase {
 		$texts = $this->texts( $compiler->fixSvg( self::plot( $scripts['svg'] ) ) );
 		$this->assertContains( 'L 5%40%x', $texts );
 		$mapCanvas = new MapCanvas( $scripts['hasMap'] );
-		( new Plotter( $mapCanvas, 'FreeSans' ) )->run( $scripts['map'] );
+		( new Plotter( $mapCanvas ) )->run( $scripts['map'] );
 		$this->assertStringContainsString( 'http://example.org/a%40%2Fb', (string)$mapCanvas->map() );
 		$this->assertStringContainsString( "text: T 5%40%x\n", $scripts['map'] );
 	}

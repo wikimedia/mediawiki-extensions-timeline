@@ -176,7 +176,6 @@ class TimelineErrorTest extends MediaWikiIntegrationTestCase {
 		$class->setStaticPropertyValue( 'backend', $backend );
 		try {
 			$class->getMethod( 'renderTimeline' )->invoke( null, 'source', [
-				'font' => 'FreeSans',
 				'pathPrefix' => 'mwstore://timeline/out/file',
 			] );
 		} finally {

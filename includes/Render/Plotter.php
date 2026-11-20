@@ -18,8 +18,6 @@ final class Plotter {
 	private const FILLCHAR = "\x03";
 	private const SPACECHAR = "\x04";
 
-	private string $stdFont;
-
 	// script reader / execline state
 	/** @var string[] */
 	private array $procline = [];
@@ -50,7 +48,6 @@ final class Plotter {
 	private int $stdTextSize = 10;
 	private float $winw = 8.0;
 	private float $winh = 8.0;
-	private string $curFont = '';
 	private int $curTextSize = 0;
 	private float $curTextHeight = 0.0;
 	private float $curTextWidth = 0.0;
@@ -114,12 +111,7 @@ final class Plotter {
 	/** @var array[] clickmap entries [ url, title, x1, y1, x2, y2 ] */
 	private array $clickmap = [];
 
-	/**
-	 * @param Canvas $canvas
-	 * @param string $font font name for SVG text
-	 */
-	public function __construct( private Canvas $canvas, string $font ) {
-		$this->stdFont = $font;
+	public function __construct( private Canvas $canvas ) {
 		$this->vars = [ 'CM_UNITS' => '0', 'PLVERSION' => '2.42',
 			'DEVICE' => $canvas instanceof SvgCanvas ? 'svg' : 'png' ];
 	}
@@ -397,8 +389,8 @@ final class Plotter {
 		match ( $name ) {
 			'page' => $this->procPage(),
 			'areadef' => $this->procAreadef(),
-			'xaxis' => $this->procAxis( 'x' ),
-			'yaxis' => $this->procAxis( 'y' ),
+			'xaxis' => $this->inPart( Canvas::PART_AXIS, fn () => $this->procAxis( 'x' ) ),
+			'yaxis' => $this->inPart( Canvas::PART_AXIS, fn () => $this->procAxis( 'y' ) ),
 			'getdata' => $this->procGetdata(),
 			'legendentry' => $this->procLegendentry(),
 			'legend' => $this->procLegend(),
@@ -415,7 +407,8 @@ final class Plotter {
 	private function init(): void {
 		$this->canvas->begin( $this->winw, $this->winh );
 		// PLG_setdefaults
-		$this->font( $this->stdFont );
+		// The op of a font, which the GD driver kept as the previous op. SvgCanvas has one font.
+		$this->pcode( 'F', 0.0, 0.0, '' );
 		$this->textsize( 10 );
 		$this->linetype( 0.6 );
 		$this->color( $this->stdTextColor );
@@ -423,13 +416,15 @@ final class Plotter {
 		$this->curBkColor = $this->stdBkColor;
 	}
 
-	private function font( string $s ): void {
-		if ( $s === '' ) {
-			$this->pcode( 'F', 0.0, 0.0, $this->stdFont );
-			$this->curFont = $this->stdFont;
-		} elseif ( $s !== $this->curFont ) {
-			$this->pcode( 'F', 0.0, 0.0, $s );
-			$this->curFont = $s;
+	/**
+	 * Draw a part of the chart that the canvas styles in its own way.
+	 */
+	private function inPart( string $part, callable $draw ): void {
+		$this->canvas->part( $part );
+		try {
+			$draw();
+		} finally {
+			$this->canvas->part( '' );
 		}
 	}
 
@@ -1705,7 +1700,8 @@ final class Plotter {
 					$this->color( $this->stdTextColor );
 					$this->pcode( 'v', 0.0, 0.0, '' );
 				}
-				$this->cblock( $x - ( $swatch + 0.1 ), $y, $x - 0.1, $y + $swatch, $color, $outline );
+				$this->inPart( Canvas::PART_SWATCH,
+					fn () => $this->cblock( $x - ( $swatch + 0.1 ), $y, $x - 0.1, $y + $swatch, $color, $outline ) );
 			}
 			[ $nlines, $maxlen ] = self::measuretext( $label );
 			$maxtwidth = max( $maxtwidth, $maxlen );

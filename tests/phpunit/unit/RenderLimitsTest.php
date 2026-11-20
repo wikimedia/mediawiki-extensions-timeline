@@ -24,7 +24,7 @@ class RenderLimitsTest extends MediaWikiUnitTestCase {
 
 	private static function plot( string $script ): string {
 		$svg = new SvgCanvas( false );
-		( new Plotter( $svg, 'FreeSans' ) )->run( $script );
+		( new Plotter( $svg ) )->run( $script );
 		return $svg->result();
 	}
 

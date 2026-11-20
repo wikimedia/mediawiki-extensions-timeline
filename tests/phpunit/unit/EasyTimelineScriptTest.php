@@ -71,7 +71,7 @@ class EasyTimelineScriptTest extends MediaWikiUnitTestCase {
 		$this->copyScriptsFlat();
 		// A php.ini that takes this value from an environment variable that is not set
 		[ $status, $stdout ] = $this->runScript(
-			[ 'https://example.org/wiki/$1', 'FreeSans' ], [ '-d', 'pcre.backtrack_limit=0' ] );
+			[ 'https://example.org/wiki/$1' ], [ '-d', 'pcre.backtrack_limit=0' ] );
 		$this->assertSame( 0, $status );
 		$this->assertMatchesRegularExpression( '/^\d+ \d+\n$/', $stdout );
 		$this->assertFileDoesNotExist( "$this->dir/file.err" );
@@ -85,7 +85,7 @@ class EasyTimelineScriptTest extends MediaWikiUnitTestCase {
 		$source = file_get_contents( "$this->dir/file" ) . "\nTextData =\n  pos:(10,10) text:\""
 			. str_repeat( '~', 1500000 ) . "\"\n";
 		file_put_contents( "$this->dir/file", $source );
-		[ $status, $stdout, $stderr ] = $this->runScript( [ 'https://example.org/wiki/$1', 'FreeSans' ] );
+		[ $status, $stdout, $stderr ] = $this->runScript( [ 'https://example.org/wiki/$1' ] );
 		$this->assertSame( 70, $status );
 		$this->assertSame( '', $stdout );
 		$this->assertStringContainsString( 'RuntimeException at Regex.php', $stderr );
@@ -112,7 +112,7 @@ class EasyTimelineScriptTest extends MediaWikiUnitTestCase {
 		$text = str_repeat( '$a', 20 );
 		file_put_contents( "$this->dir/file", self::HEADER . "Define \$a = $define\nPlotData =\n"
 			. str_repeat( "  bar:A from:1900 till:2000 text:$text\n", $lines ) );
-		[ $status, $stdout ] = $this->runScript( [ 'https://example.org/wiki/$1', 'FreeSans' ] );
+		[ $status, $stdout ] = $this->runScript( [ 'https://example.org/wiki/$1' ] );
 		$this->assertSame( 0, $status );
 		if ( $error !== null ) {
 			$this->assertSame( '', $stdout );
@@ -139,7 +139,7 @@ class EasyTimelineScriptTest extends MediaWikiUnitTestCase {
 		$this->copyScriptsFlat();
 		file_put_contents( "$this->dir/file", self::HEADER
 			. "PlotData =\n  bar:A from:1900 till:2000 $attributes\n" );
-		[ $status, $stdout ] = $this->runScript( [ 'https://example.org/wiki/$1', 'FreeSans' ] );
+		[ $status, $stdout ] = $this->runScript( [ 'https://example.org/wiki/$1' ] );
 		$this->assertSame( 0, $status );
 		$this->assertSame( "400 200\n", $stdout );
 		$this->assertFileDoesNotExist( "$this->dir/file.err" );
@@ -148,21 +148,21 @@ class EasyTimelineScriptTest extends MediaWikiUnitTestCase {
 	public function testScriptWritesSvgAndMap(): void {
 		// horizontal.txt has links: the image map has them
 		$this->copyScriptsFlat();
-		[ $status, $stdout ] = $this->runScript( [ 'https://example.org/wiki/$1', 'FreeSans.ttf' ] );
+		[ $status, $stdout ] = $this->runScript( [ 'https://example.org/wiki/$1' ] );
 		$this->assertSame( 0, $status );
 		$this->assertSame( "700 220\n", $stdout );
 		$this->assertSame( [ 'file', 'file.map', 'file.svg', 'scripts' ],
 			array_map( 'basename', glob( "$this->dir/*" ) ) );
 		$this->assertStringContainsString( 'href="https://example.org/b1"',
 			file_get_contents( "$this->dir/file.map" ) );
-		// The font file is the font family
-		$this->assertStringContainsString( '&ff;FreeSans;', file_get_contents( "$this->dir/file.svg" ) );
+		// The font of the Chart extension
+		$this->assertStringContainsString( '&ff;sans-serif;', file_get_contents( "$this->dir/file.svg" ) );
 	}
 
 	public function testNoMapWithoutLinks(): void {
 		$this->copyScriptsFlat();
 		file_put_contents( "$this->dir/file", self::HEADER . "PlotData =\n  bar:A from:1900 till:2000 text:Label\n" );
-		[ $status ] = $this->runScript( [ 'https://example.org/wiki/$1', 'FreeSans' ] );
+		[ $status ] = $this->runScript( [ 'https://example.org/wiki/$1' ] );
 		$this->assertSame( 0, $status );
 		$this->assertFileExists( "$this->dir/file.svg" );
 		$this->assertFileDoesNotExist( "$this->dir/file.map" );
@@ -187,7 +187,7 @@ TIMELINE;
 		$compiler = new Compiler( 'https://example.org/wiki/$1' );
 		$scripts = $compiler->compile( $source );
 		$svg = new SvgCanvas( false );
-		( new Plotter( $svg, 'FreeSans' ) )->run( $scripts['svg'] );
+		( new Plotter( $svg ) )->run( $scripts['svg'] );
 		$text = $compiler->fixSvg( $svg->result() );
 		$this->assertSame( 1, substr_count( $text, 'FirstEntry' ) );
 		$this->assertSame( 1, substr_count( $text, 'SecondEntry' ) );

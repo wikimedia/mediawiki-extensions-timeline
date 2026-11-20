@@ -2917,8 +2917,9 @@ final class Compiler {
 		// Only the placeholders of the compiler: the text of the timeline cannot have the character
 		$svg = Regex::replaceCallback( '/' . self::PLACEHOLDER . '(\d+)' . self::PLACEHOLDER . 'x*/',
 			fn ( $m ) => $this->textsSvg[(int)$m[1]] ?? '', $svg );
-		// The URL of an inline link [url text] is not encoded: escape it for the attribute
-		return Regex::replaceCallback( '/\[(\d+)\[(.*?)\]\d+\]/', fn ( $m ) => '<a style="fill:blue;" xlink:href="'
+		// The URL of an inline link [url text] is not encoded: escape it for the attribute.
+		// The color is that of links in Codex (color-progressive).
+		return Regex::replaceCallback( '/\[(\d+)\[(.*?)\]\d+\]/', fn ( $m ) => '<a style="fill:#36c;" xlink:href="'
 			. htmlspecialchars( $this->normalizeUrlForSvg( $this->linksSvg[(int)$m[1]] ?? '' ),
 				ENT_QUOTES | ENT_XML1, 'UTF-8', false )
 			. '">' . $m[2] . '</a>', $svg );
