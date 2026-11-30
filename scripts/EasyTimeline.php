@@ -29,15 +29,6 @@ ini_set( 'pcre.recursion_limit', '100000' );
 // renderTimeline.sh takes each status that is not 0 as such a failure.
 const EXIT_INTERNAL = 70;
 
-// Largest SVG to write. Timeline.php checks the size again before it verifies the file.
-const MAX_SVG_SIZE = 5 * 1024 * 1024;
-
-// Largest width and height of the SVG in pixels. SvgCanvas crops the SVG to the image, which
-// is at most 1600x2000, so this is a second check.
-const MAX_SVG_PIXELS = 10000;
-// Largest area of the SVG in pixels. The largest image has 3.2 million.
-const MAX_SVG_AREA = 16000000;
-
 // The classes are in includes/Render/. Shellbox makes nested directories incorrectly, so
 // Timeline.php sends them next to this script.
 spl_autoload_register( static function ( string $class ): void {
@@ -64,23 +55,8 @@ try {
 
 	$svg = new SvgCanvas( false );
 	( new Plotter( $svg ) )->run( $scripts['svg'] );
-	// MediaWiki checks the SVG like an upload and stores it, so bound its size.
 	$svgText = $compiler->fixSvg( $svg->result() );
-	if ( strlen( $svgText ) > MAX_SVG_SIZE ) {
-		$compiler->fail( 'Output SVG size exceeds ' . ( MAX_SVG_SIZE >> 20 ) . " MB. Image deleted.\n" );
-	}
-	$hasSize = Regex::match( '/width="([0-9.]+)" height="([0-9.]+)"/', $svgText, $size );
-	if ( !$hasSize ) {
-		// A very large size is written with an exponent
-		$compiler->fail( "Output SVG has no usable size. Image deleted.\n" );
-	}
-	if ( (float)$size[1] > MAX_SVG_PIXELS || (float)$size[2] > MAX_SVG_PIXELS ) {
-		$compiler->fail( 'Output SVG is larger than ' . MAX_SVG_PIXELS . 'x' . MAX_SVG_PIXELS
-			. " pixels. Image deleted.\n" );
-	}
-	if ( (float)$size[1] * (float)$size[2] > MAX_SVG_AREA ) {
-		$compiler->fail( 'Output SVG has more than ' . ( MAX_SVG_AREA / 1000000 ) . " megapixels. Image deleted.\n" );
-	}
+	[ $svgWidth, $svgHeight ] = $compiler->checkSvgSize( $svgText );
 
 	$map = new MapCanvas( $scripts['hasMap'] );
 	( new Plotter( $map ) )->run( $scripts['map'] );
@@ -89,7 +65,7 @@ try {
 		file_put_contents( 'file.map', Compiler::fixMap( $map->map() ) );
 	}
 	file_put_contents( 'file.svg', $svgText );
-	echo (int)$size[1] . ' ' . (int)$size[2] . "\n";
+	echo "$svgWidth $svgHeight\n";
 } catch ( CompileError $e ) {
 	file_put_contents( 'file.err', $e->getMessage() );
 } catch ( \Throwable $e ) {

@@ -194,4 +194,31 @@ class RenderLimitsTest extends MediaWikiUnitTestCase {
 		}
 		$this->assertStringContainsString( 'after the expansion of its Defines', $this->renderError( $source ) );
 	}
+
+	public static function provideSvgSizes(): iterable {
+		yield 'side' => [ '<svg width="10001" height="100">', 'Output SVG is larger than 10000x10000 pixels' ];
+		yield 'area' => [ '<svg width="5000" height="5000">', 'Output SVG has more than 16 megapixels' ];
+		yield 'size with an exponent' => [ '<svg width="1e+30" height="100"><rect width="12" height="12"/>',
+			'Output SVG has no usable size' ];
+		yield 'no size' => [ '<svg>', 'Output SVG has no usable size' ];
+		yield 'file size' => [ '<svg width="10" height="10">' . str_repeat( ' ', 5 * 1024 * 1024 ),
+			'Output SVG size exceeds 5 MB' ];
+	}
+
+	/**
+	 * The SVG is cropped to the image, so a timeline cannot reach these limits: test them directly.
+	 *
+	 * @dataProvider provideSvgSizes
+	 */
+	public function testSvgSizeIsLimited( string $svg, string $error ): void {
+		$compiler = new Compiler( 'https://example.org/wiki/$1' );
+		$this->expectException( CompileError::class );
+		$this->expectExceptionMessage( $error );
+		$compiler->checkSvgSize( $svg );
+	}
+
+	public function testSvgSizeOfLargestImage(): void {
+		$compiler = new Compiler( 'https://example.org/wiki/$1' );
+		$this->assertSame( [ 1600, 2000 ], $compiler->checkSvgSize( '<svg width="1600" height="2000">' ) );
+	}
 }

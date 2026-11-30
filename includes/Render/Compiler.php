@@ -32,6 +32,15 @@ final class Compiler {
 	/** Point sizes of the font size names XS, S, M, L and XL */
 	private const TEXT_SIZES = [ '6', '8', '10', '14', '18' ];
 	private const LINK_COLOR = 'brightblue';
+	/** Largest SVG to write. Timeline.php checks the size again before it verifies the file. */
+	private const MAX_SVG_SIZE = 5 * 1024 * 1024;
+	/**
+	 * Largest width and height of the SVG in pixels. SvgCanvas crops the SVG to the image, which
+	 * is at most 1600x2000, so this is a second check.
+	 */
+	private const MAX_SVG_PIXELS = 10000;
+	/** Largest area of the SVG in pixels. The largest image has 3.2 million. */
+	private const MAX_SVG_AREA = 16000000;
 
 	// Encoded forms of special characters, see encodeInput()
 	private const H_PERC = '%25%';
@@ -2900,6 +2909,34 @@ final class Compiler {
 			$out .= "$line\n";
 		}
 		return $out;
+	}
+
+	/**
+	 * Check the size of an SVG from fixSvg(). MediaWiki checks the SVG like an upload and stores
+	 * it, so its size is bounded.
+	 *
+	 * @return int[] width and height in pixels
+	 * @throws CompileError
+	 */
+	public function checkSvgSize( string $svg ): array {
+		if ( strlen( $svg ) > self::MAX_SVG_SIZE ) {
+			$this->fail( 'Output SVG size exceeds ' . ( self::MAX_SVG_SIZE >> 20 ) . " MB. Image deleted.\n" );
+		}
+		// The size of the root element: a legend swatch is a <rect> with a width and a height too
+		if ( !Regex::match( '/<svg\b[^>]*\swidth="([0-9.]+)" height="([0-9.]+)"/', $svg, $size ) ) {
+			// A very large size is written with an exponent
+			$this->fail( "Output SVG has no usable size. Image deleted.\n" );
+		}
+		[ , $width, $height ] = $size;
+		if ( (float)$width > self::MAX_SVG_PIXELS || (float)$height > self::MAX_SVG_PIXELS ) {
+			$this->fail( 'Output SVG is larger than ' . self::MAX_SVG_PIXELS . 'x' . self::MAX_SVG_PIXELS
+				. " pixels. Image deleted.\n" );
+		}
+		if ( (float)$width * (float)$height > self::MAX_SVG_AREA ) {
+			$this->fail( 'Output SVG has more than ' . ( self::MAX_SVG_AREA / 1000000 )
+				. " megapixels. Image deleted.\n" );
+		}
+		return [ (int)$width, (int)$height ];
 	}
 
 	/**
