@@ -25,19 +25,19 @@ SVG Driver by B.Traill
 <path d="M0 105l0 -105l500 0l0 105z" fill="#b2b2b2" stroke="#b2b2b2" stroke-width="1"/>
 </g><g style="fill:#666666;stroke:#666666;&sw;1;&fs;10.6667px;&as;">
 <path d="M25 75l0 -60" fill="none"/>
-</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
+</g><g style="stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
 <path d="M25 80l0 -5" fill="none"/>
 </g><g style="fill:#666666;stroke:#666666;&sw;1;&fs;10.6667px;&as;">
 <path d="M175 75l0 -60" fill="none"/>
-</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
+</g><g style="stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
 <path d="M175 80l0 -5" fill="none"/>
 </g><g style="fill:#666666;stroke:#666666;&sw;1;&fs;10.6667px;&as;">
 <path d="M325 75l0 -60" fill="none"/>
-</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
+</g><g style="stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
 <path d="M325 80l0 -5" fill="none"/>
 </g><g style="fill:#666666;stroke:#666666;&sw;1;&fs;10.6667px;&as;">
 <path d="M475 75l0 -60" fill="none"/>
-</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
+</g><g style="stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
 <path d="M475 80l0 -5" fill="none"/>
 <path d="M25 75l450 0" fill="none"/>
 </g><g style="&sw;1;&fs;10.6667px;&as;">
@@ -54,14 +54,14 @@ SVG Driver by B.Traill
 <text x="58.5" y="43.5" stroke="none">Second member</text>
 <text x="103.5" y="58.5" stroke="none">Third member</text>
 <text x="178.5" y="28.5" stroke="none">Fourth</text>
-<text x="253.5" y="73.5" stroke="none"><a style="fill:#36c;" xlink:href="https://example.org/wiki/Solo_artist">Solo artist</a></text>
-</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&ae;">
+<text x="253.5" y="73.5" stroke="none"><a style="fill:#233566;" xlink:href="https://example.org/wiki/Solo_artist">Solo artist</a></text>
+</g><g style="stroke:#54595d;&sw;1;&fs;10.6667px;&ae;">
 <text x="18.5" y="26.5" stroke="none"></text>
 <text x="18.5" y="41.5" stroke="none"></text>
 <text x="18.5" y="56.5" stroke="none"></text>
 <text x="18.5" y="71.5" stroke="none">Solo</text>
 <path d="M25 75l0 -60" fill="none"/>
-</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&am;">
+</g><g style="stroke:#54595d;&sw;1;&fs;10.6667px;&am;">
 <text x="24.5" y="93.5" stroke="none">1960</text>
 <path d="M25 80l0 -5" fill="none"/>
 <text x="174.5" y="93.5" stroke="none">1970</text>

@@ -25,23 +25,23 @@ SVG Driver by B.Traill
 <path d="M0 220l0 -220l700 0l0 220z" fill="#f2f2e5" stroke="#f2f2e5" stroke-width="1"/>
 </g><g style="fill:#d8d8d8;stroke:#d8d8d8;&sw;1;&fs;10.6667px;&as;">
 <path d="M110 171l0 -140" fill="none"/>
-</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
+</g><g style="stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
 <path d="M110 176l0 -5" fill="none"/>
 </g><g style="fill:#d8d8d8;stroke:#d8d8d8;&sw;1;&fs;10.6667px;&as;">
 <path d="M245 171l0 -140" fill="none"/>
-</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
+</g><g style="stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
 <path d="M245 176l0 -5" fill="none"/>
 </g><g style="fill:#d8d8d8;stroke:#d8d8d8;&sw;1;&fs;10.6667px;&as;">
 <path d="M381 171l0 -140" fill="none"/>
-</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
+</g><g style="stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
 <path d="M381 176l0 -5" fill="none"/>
 </g><g style="fill:#d8d8d8;stroke:#d8d8d8;&sw;1;&fs;10.6667px;&as;">
 <path d="M517 171l0 -140" fill="none"/>
-</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
+</g><g style="stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
 <path d="M517 176l0 -5" fill="none"/>
 </g><g style="fill:#d8d8d8;stroke:#d8d8d8;&sw;1;&fs;10.6667px;&as;">
 <path d="M652 171l0 -140" fill="none"/>
-</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
+</g><g style="stroke:#54595d;&sw;1;&fs;10.6667px;&as;">
 <path d="M652 176l0 -5" fill="none"/>
 <path d="M110 171l569 0" fill="none"/>
 </g><g style="fill:#ff0000;stroke:#ff0000;&sw;2;&fs;10.6667px;&as;">
@@ -57,15 +57,15 @@ SVG Driver by B.Traill
 </g><g style="&sw;1;&fs;13.3333px;&as;">
 <text x="9.5" y="25.5" stroke="none">A &#34;quoted&#34; title</text>
 </g><g style="&sw;1;&fs;10.6667px;&as;">
-<text x="144.5" y="40.5" stroke="none"><a style="fill:#36c;" xlink:href="https://example.org/wiki/Alpha_phase">First</a></text>
+<text x="144.5" y="40.5" stroke="none"><a style="fill:#233566;" xlink:href="https://example.org/wiki/Alpha_phase">First</a></text>
 <text x="342.5" y="40.5" stroke="none">Second</text>
-<text x="113.5" y="103.5" stroke="none"><a style="fill:#36c;" xlink:href="https://example.org/b1">Beta &#60;one&#62;</a></text>
+<text x="113.5" y="103.5" stroke="none"><a style="fill:#233566;" xlink:href="https://example.org/b1">Beta &#60;one&#62;</a></text>
 </g><g style="&sw;1;&fs;10.6667px;&am;">
 <text x="533.5" y="167.5" stroke="none">Event</text>
 <text x="533.5" y="178.5" stroke="none">two lines</text>
-</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&ae;">
-<text x="103.5" y="40.5" stroke="none"><a style="fill:#36c;" xlink:href="https://example.org/wiki/Alpha_project">Alpha project</a></text>
-<text x="103.5" y="104.5" stroke="none"><a style="fill:#36c;" xlink:href="https://example.org/beta">Beta</a></text>
+</g><g style="stroke:#54595d;&sw;1;&fs;10.6667px;&ae;">
+<text x="103.5" y="40.5" stroke="none"><a style="fill:#233566;" xlink:href="https://example.org/wiki/Alpha_project">Alpha project</a></text>
+<text x="103.5" y="104.5" stroke="none"><a style="fill:#233566;" xlink:href="https://example.org/beta">Beta</a></text>
 <text x="103.5" y="168.5" stroke="none">Gamma &amp; sons</text>
 <path d="M110 171l0 -140" fill="none"/>
 <path d="M110 173l0 -2" fill="none"/>
@@ -91,7 +91,7 @@ SVG Driver by B.Traill
 <path d="M652 173l0 -2" fill="none"/>
 <path d="M680 173l0 -2" fill="none"/>
 <path d="M110 171l569 0" fill="none"/>
-</g><g style="fill:#54595d;stroke:#54595d;&sw;1;&fs;10.6667px;&am;">
+</g><g style="stroke:#54595d;&sw;1;&fs;10.6667px;&am;">
 <text x="109.5" y="188.5" stroke="none">1990</text>
 <path d="M110 176l0 -5" fill="none"/>
 <text x="244.5" y="188.5" stroke="none">1995</text>

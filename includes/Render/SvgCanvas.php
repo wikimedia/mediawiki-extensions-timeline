@@ -9,8 +9,9 @@ namespace MediaWiki\Extension\Timeline\Render;
  * image map of MapCanvas has the same pixels.
  *
  * The style is that of the charts of the Chart extension: a sans-serif font that each
- * browser has, the Codex colors for the default (black) text and lines, axes in the subtle
- * color, and legend swatches with round corners. The colors that a timeline gives stay.
+ * browser has, the Codex colors for the default (black) text and lines, axis lines in the
+ * subtle color, and legend swatches with round corners. The colors that a timeline gives stay.
+ * Text stays in the base color, which has enough contrast on a colored background too.
  *
  * Unlike the SVG driver, this writes no script elements, event handlers or link rectangles
  * for a timeline with links on its bars. MediaWiki refuses an SVG that has them, and the
@@ -27,7 +28,7 @@ final class SvgCanvas extends Canvas {
 	private const BRUSHES = 8;
 	/** Codex color-base, for the default black */
 	private const COLOR_BASE = '#202122';
-	/** Codex color-subtle, for the default black of an axis */
+	/** Codex color-subtle, for the default black of the lines of an axis */
 	private const COLOR_SUBTLE = '#54595d';
 	private const DEF_FILL = 'fill:' . self::COLOR_BASE . ';';
 	private const DEF_STROKE = 'stroke:' . self::COLOR_BASE . ';';
@@ -257,9 +258,8 @@ final class SvgCanvas extends Canvas {
 	}
 
 	private function printStyle(): void {
-		$color = $this->shownColor();
-		$fill = "fill:$color;";
-		$stroke = "stroke:$color;";
+		$fill = 'fill:' . $this->shownColor() . ';';
+		$stroke = 'stroke:' . $this->shownColor( true ) . ';';
 		$align = match ( $this->align ) {
 			'start' => '&as;',
 			'middle' => '&am;',
@@ -298,13 +298,17 @@ final class SvgCanvas extends Canvas {
 	}
 
 	/**
-	 * The color to write: the default black is a Codex color, the subtle one on an axis.
+	 * The color to write: the default black is a Codex color, the subtle one for the lines
+	 * of an axis. The text of an axis is in the base color: the subtle color has too little
+	 * contrast for text on a colored canvas or bar.
+	 *
+	 * @param bool $line For the stroke of a line, not for text or a filled area
 	 */
-	private function shownColor(): string {
+	private function shownColor( bool $line = false ): string {
 		if ( $this->curColor !== '#000000' ) {
 			return $this->curColor;
 		}
-		return $this->part === self::PART_AXIS ? self::COLOR_SUBTLE : self::COLOR_BASE;
+		return $line && $this->part === self::PART_AXIS ? self::COLOR_SUBTLE : self::COLOR_BASE;
 	}
 
 	/**

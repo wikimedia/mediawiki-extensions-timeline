@@ -53,16 +53,18 @@ class SvgCanvasTest extends MediaWikiUnitTestCase {
 			. "  bar:B from:1950 till:2000 color:own text:[[Link]]\n" );
 		$this->assertStringContainsString( '&ff;sans-serif;', $svg );
 		$this->assertStringNotContainsString( 'Helvetica', $svg );
-		// The default black is the Codex base color, and the subtle color on the axes
+		// The default black is the Codex base color, and the subtle color for the lines of the axes.
+		// The text of the axes stays in the base color, for its contrast on a colored background.
 		$this->assertStringNotContainsString( '#000000', $svg );
 		$this->assertStringContainsString( '<g style="fill:#202122;stroke:#202122;', $svg );
 		$this->assertMatchesRegularExpression(
-			'/<g style="fill:#54595d;[^"]*">\n(?:(?!<\/g>).*\n)*<text [^>]*>1950</', $svg );
+			'/<g style="stroke:#54595d;[^"]*">\n(?:(?!<\/g>).*\n)*<text [^>]*>1950</', $svg );
+		$this->assertStringNotContainsString( 'fill:#54595d', $svg );
 		// The color of the timeline stays
 		$this->assertStringContainsString( 'fill="#339933"', $svg );
 		// A legend swatch has round corners
 		$this->assertMatchesRegularExpression( '/<rect [^>]* rx="2" fill="#339933"/', $svg );
-		// A link has the Codex link color
-		$this->assertStringContainsString( '<a style="fill:#36c;"', $svg );
+		// A link has the dark Codex link color, for its contrast on the light colors of bars
+		$this->assertStringContainsString( '<a style="fill:#233566;"', $svg );
 	}
 }
