@@ -54,7 +54,12 @@ try {
 	$scripts = $compiler->compile( $source === false ? '' : $source );
 
 	$svg = new SvgCanvas( false );
-	( new Plotter( $svg ) )->run( $scripts['svg'] );
+	$plotter = new Plotter( $svg );
+	$plotter->run( $scripts['svg'] );
+	if ( $plotter->hasTooManyLines() ) {
+		// Ploticus stopped drawing: without this, the image would be empty and no error shown
+		$compiler->fail( "Too many lines of data to draw. Use fewer PlotData or TextData lines.\n" );
+	}
 	$svgText = $compiler->fixSvg( $svg->result() );
 	[ $svgWidth, $svgHeight ] = $compiler->checkSvgSize( $svgText );
 

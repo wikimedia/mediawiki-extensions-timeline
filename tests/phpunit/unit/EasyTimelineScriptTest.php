@@ -124,6 +124,33 @@ class EasyTimelineScriptTest extends MediaWikiUnitTestCase {
 		}
 	}
 
+	public static function provideDataLines(): iterable {
+		yield 'under the limit of ploticus' => [ 4900, null ];
+		yield 'over the limit of ploticus' => [ 5000, 'Too many lines of data to draw' ];
+	}
+
+	/**
+	 * Ploticus stops drawing at its limit on the lines of a proc, and the image would be empty.
+	 *
+	 * @dataProvider provideDataLines
+	 */
+	public function testTooManyDataLinesAreAnError( int $lines, ?string $error ): void {
+		$this->copyScriptsFlat();
+		file_put_contents( "$this->dir/file", self::HEADER . "PlotData =\n"
+			. str_repeat( "  bar:A from:1900 till:1950 color:red\n", $lines ) );
+		[ $status, $stdout ] = $this->runScript( [ 'https://example.org/wiki/$1' ] );
+		$this->assertSame( 0, $status );
+		if ( $error !== null ) {
+			$this->assertSame( '', $stdout );
+			$this->assertStringContainsString( $error, file_get_contents( "$this->dir/file.err" ) );
+			$this->assertFileDoesNotExist( "$this->dir/file.svg" );
+		} else {
+			$this->assertFileDoesNotExist( "$this->dir/file.err" );
+			$svg = file_get_contents( "$this->dir/file.svg" );
+			$this->assertGreaterThanOrEqual( $lines, substr_count( $svg, '<path' ) );
+		}
+	}
+
 	public static function provideLargeTexts(): iterable {
 		yield 'large size' => [ 'fontsize:15000 text:"one~two~three"' ];
 		yield 'size with an exponent' => [ 'fontsize:1e30 text:"one~two~three"' ];

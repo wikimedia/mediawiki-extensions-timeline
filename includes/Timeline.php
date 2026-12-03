@@ -451,6 +451,9 @@ class Timeline implements ParserFirstCallInitHook {
 	 */
 	private static function fixMap( string $html ): string {
 		global $wgUrlProtocols;
+		// The renderer writes "&" of a link target or URL as it is, and "<" as "&lt;". A bare "&"
+		// is not valid XML: escape each "&" that does not start an XML entity.
+		$html = preg_replace( '/&(?!(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9A-Fa-f]+);)/', '&amp;', $html );
 		$doc = new DOMDocument( '1.0', 'UTF-8' );
 		// phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
 		$status = @$doc->loadXML( $html );

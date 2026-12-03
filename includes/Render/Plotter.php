@@ -38,6 +38,8 @@ final class Plotter {
 	private int $cloneIx = 0;
 	private bool $eready = false;
 	private bool $skipout = false;
+	/** The script had more lines than ploticus held, so the rest was not drawn */
+	private bool $tooManyLines = false;
 	private int $npages = 0;
 	/** @var array<string,string> */
 	private array $vars = [];
@@ -114,6 +116,14 @@ final class Plotter {
 	public function __construct( private Canvas $canvas ) {
 		$this->vars = [ 'CM_UNITS' => '0', 'PLVERSION' => '2.42',
 			'DEVICE' => $canvas instanceof SvgCanvas ? 'svg' : 'png' ];
+	}
+
+	/**
+	 * Whether the last run() stopped at the limit of ploticus on the lines of a proc. Ploticus
+	 * then draws nothing more, not even the axes, so the image is empty.
+	 */
+	public function hasTooManyLines(): bool {
+		return $this->tooManyLines;
 	}
 
 	/**
@@ -270,6 +280,7 @@ final class Plotter {
 			// -maxproclines: the lines of the current proc plus all held procs
 			if ( count( $this->procline ) >= 4999 ) {
 				$this->skipout = true;
+				$this->tooManyLines = true;
 				return;
 			}
 			$this->procline[] = $line;

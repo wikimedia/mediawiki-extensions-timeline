@@ -154,8 +154,22 @@ class RenderLimitsTest extends MediaWikiUnitTestCase {
 	}
 
 	public function testManyLinesWithoutTextStillRender(): void {
-		$lines = str_repeat( "  bar:A from:1900 till:1950 color:red\n", 6000 );
-		$this->assertStringContainsString( '<svg', self::render( self::HEADER . "PlotData =\n$lines" ) );
+		// Under the limit of ploticus on the lines of a proc: each line draws its bar
+		$lines = str_repeat( "  bar:A from:1900 till:1950 color:red\n", 4900 );
+		$compiler = new Compiler( 'https://example.org/wiki/$1' );
+		$svg = new SvgCanvas( false );
+		$plotter = new Plotter( $svg );
+		$plotter->run( $compiler->compile( self::HEADER . "PlotData =\n$lines" )['svg'] );
+		$this->assertFalse( $plotter->hasTooManyLines() );
+		$this->assertGreaterThanOrEqual( 4900, substr_count( $svg->result(), '<path' ) );
+	}
+
+	public function testPlotterTellsWhenItStopsAtTheLineLimit(): void {
+		$lines = str_repeat( "  bar:A from:1900 till:1950 color:red\n", 5000 );
+		$compiler = new Compiler( 'https://example.org/wiki/$1' );
+		$plotter = new Plotter( new SvgCanvas( false ) );
+		$plotter->run( $compiler->compile( self::HEADER . "PlotData =\n$lines" )['svg'] );
+		$this->assertTrue( $plotter->hasTooManyLines() );
 	}
 
 	public function testTooManyBarWidthsAreRejected(): void {

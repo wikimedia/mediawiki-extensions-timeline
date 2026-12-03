@@ -42,6 +42,18 @@ class TimelineErrorTest extends MediaWikiIntegrationTestCase {
 		$this->fail( "$method did not throw" );
 	}
 
+	public function testAmpersandInMapIsEscaped(): void {
+		// As the renderer writes it: "&" as it is, "<" as "&lt;"
+		$map = ( new ReflectionClass( Timeline::class ) )->getMethod( 'fixMap' )->invoke( null,
+			'<map name="timeline_x">'
+			. '<area shape="rect" href="https://example.org/?a=1&b=2" coords="1,2,3,4" title="A&B" alt="A&B" />'
+			. '<area shape="rect" href="https://example.org/wiki/A%3CB" coords="1,2,3,4" title="A&lt;B" alt="" />'
+			. '</map>' );
+		$this->assertStringContainsString( 'href="https://example.org/?a=1&amp;b=2"', $map );
+		$this->assertStringContainsString( 'title="A&amp;B"', $map );
+		$this->assertStringContainsString( 'title="A&lt;B"', $map );
+	}
+
 	public function testErrorReportIsNotParsedAsWikitext(): void {
 		// The report quotes the line of the timeline that has the error
 		$html = $this->getException( 'throwRawException', self::REPORT_START
