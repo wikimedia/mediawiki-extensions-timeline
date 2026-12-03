@@ -8,6 +8,8 @@ namespace MediaWiki\Extension\Timeline\Render;
  * Ops that one of the two devices ignores have an empty default implementation.
  */
 abstract class Canvas {
+	private const MAX_PIXEL = PHP_INT_MAX >> 2;
+
 	/** Parts of the chart, see part() */
 	public const PART_AXIS = 'axis';
 	public const PART_SWATCH = 'swatch';
@@ -230,6 +232,14 @@ abstract class Canvas {
 			}
 		}
 		return (int)$x;
+	}
+
+	/**
+	 * A pixel coordinate, kept in a range where the sums and differences of coordinates fit
+	 * in an int. A real timeline is nowhere near the ends of the range.
+	 */
+	protected static function pixel( float $x ): int {
+		return max( -self::MAX_PIXEL, min( self::MAX_PIXEL, self::trunc( $x ) ) );
 	}
 
 	/**

@@ -96,10 +96,10 @@ final class MapCanvas extends Canvas {
 	}
 
 	private function px( float $x ): int {
-		return self::trunc( $x * $this->scaleX );
+		return self::pixel( $x * $this->scaleX );
 	}
 
 	private function py( float $y ): int {
-		return $this->height - self::trunc( $y * $this->scaleY );
+		return $this->height - self::pixel( $y * $this->scaleY );
 	}
 }

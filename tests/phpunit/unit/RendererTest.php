@@ -89,6 +89,13 @@ class RendererTest extends MediaWikiUnitTestCase {
 		$this->assertLessThan( 20 * 1024 * 1024, memory_get_peak_usage() - $before );
 	}
 
+	public function testPointsOutsideOfImage(): void {
+		// The error has the points as integers. No warning of PHP for a number that is no int.
+		$error = $this->renderError( self::HEADER
+			. "LineData =\n  points:(99999999999999999999,10)(20,20) color:red\n" );
+		$this->assertStringContainsString( 'does not fit in image', $error );
+	}
+
 	public static function provideDataLines(): iterable {
 		yield 'under the limit of ploticus' => [ 4900, null ];
 		yield 'over the limit of ploticus' => [ 5000, 'Too many lines of data to draw' ];
@@ -112,6 +119,7 @@ class RendererTest extends MediaWikiUnitTestCase {
 	public static function provideLargeTexts(): iterable {
 		yield 'large size' => [ 'fontsize:15000 text:"one~two~three"' ];
 		yield 'size with an exponent' => [ 'fontsize:1e30 text:"one~two~three"' ];
+		yield 'infinite size' => [ 'fontsize:1e5000 text:"one~two~three"' ];
 		yield 'many large lines' => [ 'fontsize:100 text:"' . str_repeat( 'W', 70 ) . str_repeat( '~W', 70 ) . '"' ];
 	}
 

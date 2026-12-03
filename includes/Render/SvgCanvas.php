@@ -315,14 +315,14 @@ final class SvgCanvas extends Canvas {
 	 * Pixel column of a point, as MapCanvas computes it.
 	 */
 	private function px( float $x ): int {
-		return self::trunc( $x * $this->scaleX );
+		return self::pixel( $x * $this->scaleX );
 	}
 
 	/**
 	 * Pixel row of a point, as MapCanvas computes it.
 	 */
 	private function py( float $y ): int {
-		return $this->pixelHeight - self::trunc( $y * $this->scaleY );
+		return $this->pixelHeight - self::pixel( $y * $this->scaleY );
 	}
 
 	/**

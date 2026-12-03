@@ -2907,9 +2907,10 @@ final class Compiler {
 				if ( $n( $pts[0] ) > $n( $img['width'] ) || $n( $pts[1] ) > $n( $img['height'] )
 					|| $n( $pts[2] ) > $n( $img['width'] ) || $n( $pts[3] ) > $n( $img['height'] )
 				) {
+					// Not sprintf( '%d' ): PHP 8.5 warns for a number that does not fit in an int
+					$px = static fn ( $p ) => Canvas::trunc( $n( $p ) * 100 );
 					$this->error2( "Linedata attribute 'points' invalid.\n"
-						. sprintf( '(%d,%d)(%d,%d)', $n( $pts[0] ) * 100, $n( $pts[1] ) * 100, $n( $pts[2] ) * 100,
-							$n( $pts[3] ) * 100 )
+						. "({$px( $pts[0] )},{$px( $pts[1] )})({$px( $pts[2] )},{$px( $pts[3] )})"
 						. " does not fit in image\n" );
 					return;
 				}
