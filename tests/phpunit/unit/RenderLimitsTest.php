@@ -37,7 +37,7 @@ class RenderLimitsTest extends MediaWikiUnitTestCase {
 	}
 
 	/**
-	 * @return string The error report, as the renderer writes it to file.err
+	 * @return string The error report, as Timeline.php shows it
 	 */
 	private function renderError( string $source ): string {
 		try {

@@ -219,6 +219,16 @@ abstract class Canvas {
 		if ( is_nan( $x ) || is_infinite( $x ) ) {
 			return PHP_INT_MIN;
 		}
+		if ( $x < (float)PHP_INT_MIN || $x >= -(float)PHP_INT_MIN ) {
+			// Wrap around as the (int) cast does: since PHP 8.5 the cast warns about such a value
+			$x = fmod( $x, 2.0 ** 64 );
+			if ( $x < 0 ) {
+				$x += 2.0 ** 64;
+			}
+			if ( $x >= 2.0 ** 63 ) {
+				$x -= 2.0 ** 64;
+			}
+		}
 		return (int)$x;
 	}
 

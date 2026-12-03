@@ -2,29 +2,27 @@
 
 namespace MediaWiki\Extension\Timeline\Tests\Integration;
 
+use ExcimerTimer;
 use MediaWiki\Extension\Timeline\Timeline;
 use MediaWiki\Extension\Timeline\TimelineException;
 use MediaWiki\MainConfigNames;
-use MediaWiki\Shell\CommandFactory;
+use MediaWiki\Parser\Parser;
+use MediaWiki\Parser\ParserOptions;
+use MediaWiki\Title\Title;
 use MediaWikiIntegrationTestCase;
 use ReflectionClass;
-use Shellbox\Command\BoxedCommand;
-use Shellbox\Command\BoxedExecutor;
-use Shellbox\Command\BoxedResult;
 use Wikimedia\FileBackend\MemoryFileBackend;
+use Wikimedia\Stats\StatsFactory;
 
 /**
- * What Timeline.php does with the output of the renderer: the error report (file.err), the
- * output of scripts/renderTimeline.sh, and the files.
+ * What Timeline.php does around the renderer: the limits, the error report, the image map,
+ * and the stored files.
  *
  * @covers \MediaWiki\Extension\Timeline\Timeline
  */
 class TimelineErrorTest extends MediaWikiIntegrationTestCase {
 
 	private const REPORT_START = "<p>EasyTimeline 1.90</p><p><b>Timeline generation failed: 1 error found</b></p>\n";
-
-	/** Message timeline-error-internal */
-	private const INTERNAL_ERROR = 'The renderer stopped because of an internal error';
 
 	/** Message timeline-compilererr */
 	private const COMPILER_ERROR = 'Unable to compile EasyTimeline input';
@@ -82,157 +80,125 @@ class TimelineErrorTest extends MediaWikiIntegrationTestCase {
 		$this->assertStringContainsString( "yyyy<br />\n...</div>", $html );
 	}
 
-	public function testScriptOutputIsShownAsText(): void {
-		// PHP can quote the timeline in its errors
-		$html = $this->getException( 'throwCompileException',
-			"PHP Warning: {{lc:MARKER}} <b>\nmw-msg:\ttimeline-error-internal\n" )->getHtml();
-		$this->assertStringNotContainsString( 'marker', $html );
-		$this->assertStringContainsString( "PHP Warning: {{lc:MARKER}} &lt;b>\n</pre>", $html );
-		$this->assertStringContainsString( self::INTERNAL_ERROR, $html );
-	}
-
-	public function testLongScriptOutputIsCut(): void {
-		$html = $this->getException( 'throwCompileException',
-			str_repeat( 'y', 70000 ) . "MARKER\nmw-msg:\ttimeline-error-internal\n" )->getHtml();
-		$this->assertStringNotContainsString( 'MARKER', $html );
-		$this->assertStringContainsString( "yyyy\n...</pre>", $html );
-		$this->assertStringContainsString( self::INTERNAL_ERROR, $html );
-	}
-
-	public function testMessageLineFromOtherOutputIsNotUsed(): void {
-		// The first line is as PHP can print a quote of the timeline with a line feed and
-		// tabs. The last line is the one of renderTimeline.sh.
-		$html = $this->getException( 'throwCompileException',
-			"PHP Warning: 'x\n"
-			. "mw-msg:\ttimeline-compilererr\tparam{{lc:MARKER}}' is not valid\n"
-			. "mw-msg:\ttimeline-error-internal\n" )->getHtml();
-		$this->assertStringContainsString( self::INTERNAL_ERROR, $html );
-		$this->assertStringNotContainsString( self::COMPILER_ERROR, $html );
-		$this->assertStringNotContainsString( 'MARKER', $html );
-		$this->assertStringNotContainsString( 'marker', $html );
-		$this->assertStringContainsString( "PHP Warning: 'x\n</pre>", $html );
-	}
-
-	public static function provideScriptOutput(): iterable {
-		yield 'no message line' => [ "330 160\n", null, "330 160\n" ];
-		yield 'message line' => [
-			"reason\nmw-msg:\ttimeline-error-internal\n",
-			'timeline-error-internal',
-			"reason\n",
-		];
-		yield 'last message line is used' => [
-			"mw-msg:\tmainpage\nreason\nmw-msg:\ttimeline-error-internal\n",
-			'timeline-error-internal',
-			"reason\n",
-		];
-		yield 'params are not used' => [
-			"mw-msg:\ttimeline-error-internal\t{{lc:MARKER}}\tsecond\n",
-			'timeline-error-internal',
-			'',
-		];
-		yield 'unknown message' => [
-			"mw-msg:\tmainpage\n",
-			'timeline-error-internal',
-			'',
-		];
-		yield 'not at the start of a line' => [
-			" mw-msg:\ttimeline-error-internal\n",
-			null,
-			" mw-msg:\ttimeline-error-internal\n",
-		];
-	}
-
 	/**
-	 * @dataProvider provideScriptOutput
+	 * @return string The HTML of a timeline from Timeline::onTagHook(), rendered and stored in
+	 *  a MemoryFileBackend
 	 */
-	public function testExtractMessage( string $stdout, ?string $expected, string $expectedStdout ): void {
-		$method = ( new ReflectionClass( Timeline::class ) )->getMethod( 'extractMessage' );
-		$this->assertSame( $expected, $method->invokeArgs( null, [ &$stdout ] ) );
-		$this->assertSame( $expectedStdout, $stdout );
-	}
-
-	/**
-	 * Call Timeline::renderTimeline() with a renderer that only gives the files.
-	 *
-	 * @param array<string,string> $files Name in the renderer => local path
-	 * @return MemoryFileBackend where the output is stored, as "mwstore://timeline/out/file.*"
-	 */
-	private function renderWithOutputFiles( array $files ): MemoryFileBackend {
-		$executor = new class( $files ) extends BoxedExecutor {
-			public function __construct( private readonly array $files ) {
-			}
-
-			/** @inheritDoc */
-			public function executeValid( BoxedCommand $command ) {
-				$result = ( new BoxedResult() )->exitCode( 0 )->stdout( "330 160\n" );
-				foreach ( $command->getOutputFiles() as $name => $outputFile ) {
-					if ( isset( $this->files[$name] ) ) {
-						$outputFile->copyFromFile( $this->files[$name] );
-						$result->addOutputFile( $name, $outputFile );
-					}
-				}
-				return $result;
-			}
-
-			/** @inheritDoc */
-			public function areUrlFilesAllowed() {
-				return false;
-			}
-		};
-		$factory = $this->createMock( CommandFactory::class );
-		$factory->method( 'createBoxed' )->willReturn( $executor->createCommand() );
-		$this->setService( 'ShellCommandFactory', $factory );
-
-		$backend = new MemoryFileBackend( [ 'name' => 'timeline', 'wikiId' => 'test' ] );
+	private function tagHtml( string $source, float $secondsUsed = 0 ): string {
+		$this->overrideConfigValue( MainConfigNames::FileExtensions, [ 'svg' ] );
+		$parser = $this->getServiceContainer()->getParserFactory()->create();
+		$parser->startExternalParse( Title::makeTitle( NS_MAIN, 'Timeline' ),
+			ParserOptions::newFromAnon(), Parser::OT_HTML );
+		if ( $secondsUsed ) {
+			$parser->getOutput()->setExtensionData( 'timeline-render-seconds', $secondsUsed );
+		}
+		$this->backend = new MemoryFileBackend( [ 'name' => 'timeline', 'wikiId' => 'test' ] );
 		$class = new ReflectionClass( Timeline::class );
-		$class->setStaticPropertyValue( 'backend', $backend );
+		$class->setStaticPropertyValue( 'backend', $this->backend );
 		try {
-			$class->getMethod( 'renderTimeline' )->invoke( null, 'source', [
-				'pathPrefix' => 'mwstore://timeline/out/file',
-			] );
+			return Timeline::onTagHook( $source, [], $parser );
 		} finally {
 			$class->setStaticPropertyValue( 'backend', null );
 		}
-		return $backend;
 	}
 
-	/**
-	 * @return string Path of a copy of the SVG of a test timeline, with $padding more bytes
-	 */
-	private function newSvgFile( int $padding = 0 ): string {
-		$file = $this->getNewTempFile();
-		file_put_contents( $file, file_get_contents( __DIR__ . '/../data/vertical.svg' )
-			. '<!--' . str_repeat( ' ', $padding ) . '-->' );
-		return $file;
+	private MemoryFileBackend $backend;
+
+	/** @return string[] The names of the stored files */
+	private function storedFiles(): array {
+		$dir = $this->backend->getContainerStoragePath( 'timeline-render' );
+		$files = $this->backend->getFileList( [ 'dir' => $dir ] );
+		$names = $files === null ? [] : array_map( 'basename', iterator_to_array( $files ) );
+		sort( $names );
+		return $names;
 	}
 
-	public static function provideOutputFiles(): iterable {
+	public function testTimelineIsRenderedAndStored(): void {
+		// horizontal.txt has links, so it has an image map
+		$html = $this->tagHtml( file_get_contents( __DIR__ . '/../data/horizontal.txt' ) );
+		$this->assertMatchesRegularExpression(
+			'/<img usemap="#timeline_(\w+)" src="[^"]*\/timeline\/\1\.svg"/', $html );
+		$this->assertStringContainsString( '<area href="https://example.org/b1"', $html );
+		$this->assertMatchesRegularExpression( '/^\w+\.map,\w+\.svg$/', implode( ',', $this->storedFiles() ) );
+	}
+
+	public function testRenderTimeIsRecorded(): void {
+		$stats = StatsFactory::newUnitTestingHelper();
+		$this->setService( 'StatsFactory', $stats->getStatsFactory() );
+		$this->tagHtml( file_get_contents( __DIR__ . '/../data/vertical.txt' ) );
+		// An error in the timeline is a render too
+		$this->tagHtml( "ImageSize = width:{{lc:MARKER}} height:100\n" );
+		$this->assertSame( 2, $stats->count( 'timeline_render_seconds' ) );
+		$this->assertSame( 1, $stats->count( 'timeline_error_total' ) );
+	}
+
+	public function testNoMapIsStoredWithoutLinks(): void {
+		$html = $this->tagHtml( "ImageSize = width:400 height:200\nPlotArea = left:60 right:20 bottom:30 top:20\n"
+			. "DateFormat = yyyy\nPeriod = from:1900 till:2000\nTimeAxis = orientation:horizontal\n"
+			. "PlotData =\n  bar:A from:1900 till:2000 text:Label\n" );
+		$this->assertStringContainsString( '<img src=', $html );
+		$this->assertStringNotContainsString( '<map', $html );
+		$this->assertMatchesRegularExpression( '/^\w+\.svg$/', implode( ',', $this->storedFiles() ) );
+	}
+
+	public function testErrorInTimelineIsShown(): void {
+		$html = $this->tagHtml( "ImageSize = width:{{lc:MARKER}} height:100\n" );
+		$this->assertStringContainsString( self::COMPILER_ERROR, $html );
+		$this->assertStringContainsString( 'width:{{lc:MARKER}} height:100', $html );
+		$this->assertSame( [], $this->storedFiles() );
+	}
+
+	public function testTooLargeTextIsNotRendered(): void {
+		$html = $this->tagHtml( str_repeat( '#', 200001 ) );
+		$this->assertStringContainsString( 'larger than 200,000 bytes', $html );
+		$this->assertSame( [], $this->storedFiles() );
+	}
+
+	public function testRenderTimeIsLimitedForThePage(): void {
+		// The timelines before this one on the page used up the time
+		$html = $this->tagHtml( file_get_contents( __DIR__ . '/../data/vertical.txt' ), 10 );
+		$this->assertStringContainsString( 'took more than 10 seconds', $html );
+		$this->assertSame( [], $this->storedFiles() );
+	}
+
+	public function testSlowRenderIsStopped(): void {
+		if ( !class_exists( ExcimerTimer::class ) ) {
+			$this->markTestSkipped( 'The time limit needs the excimer extension' );
+		}
+		// Little time is left, and a large timeline takes longer than that. Its text is under the
+		// size limit.
+		$source = "ImageSize = width:1600 height:2000\nPlotArea = left:50 right:50 bottom:50 top:50\n"
+			. "DateFormat = yyyy\nPeriod = from:1000 till:2000\nTimeAxis = orientation:horizontal\nPlotData =\n"
+			. str_repeat( "  bar:A from:1000 till:1990 color:red text:\"a long label of the bar\"\n", 2000 );
+		$html = $this->tagHtml( $source, 9.99 );
+		$this->assertStringContainsString( 'took more than 10 seconds', $html );
+		$this->assertSame( [], $this->storedFiles() );
+	}
+
+	public static function provideOutput(): iterable {
 		yield 'SVG' => [ 'svg' ];
 		yield 'map' => [ 'map' ];
 	}
 
 	/**
-	 * @dataProvider provideOutputFiles
+	 * @dataProvider provideOutput
 	 */
-	public function testTooLargeOutputFileIsNotStored( string $ext ): void {
-		$this->overrideConfigValue( MainConfigNames::FileExtensions, [ 'svg' ] );
-		// The SVG is valid in each case: only the size is wrong
-		$files = [ 'file.svg' => $this->newSvgFile() ];
-		$files["file.$ext"] = $this->newSvgFile( 5 * 1024 * 1024 );
+	public function testTooLargeOutputIsNotStored( string $ext ): void {
+		$svg = file_get_contents( __DIR__ . '/../data/vertical.svg' );
+		$output = [ 'svg' => $svg, 'map' => '<area />' ];
+		$output[$ext] .= '<!--' . str_repeat( ' ', 5 * 1024 * 1024 ) . '-->';
+		$this->backend = new MemoryFileBackend( [ 'name' => 'timeline', 'wikiId' => 'test' ] );
+		$class = new ReflectionClass( Timeline::class );
+		$class->setStaticPropertyValue( 'backend', $this->backend );
 		try {
-			$this->renderWithOutputFiles( $files );
+			$class->getMethod( 'storeTimeline' )->invoke( null, $output['svg'], $output['map'],
+				$this->backend->getContainerStoragePath( 'timeline-render' ) . '/file' );
 			$this->fail( 'The output was stored' );
 		} catch ( TimelineException $e ) {
 			$this->assertSame( 'timeline-error-storage', $e->getMessage() );
+		} finally {
+			$class->setStaticPropertyValue( 'backend', null );
 		}
-	}
-
-	public function testOutputFilesAreStored(): void {
-		$this->overrideConfigValue( MainConfigNames::FileExtensions, [ 'svg' ] );
-		$svgFile = $this->newSvgFile();
-		$backend = $this->renderWithOutputFiles( [ 'file.svg' => $svgFile, 'file.map' => $svgFile ] );
-		$this->assertSame( filesize( $svgFile ),
-			$backend->getFileSize( [ 'src' => 'mwstore://timeline/out/file.svg' ] ) );
-		$this->assertTrue( $backend->fileExists( [ 'src' => 'mwstore://timeline/out/file.map' ] ) );
+		$this->assertSame( [], $this->storedFiles() );
 	}
 }

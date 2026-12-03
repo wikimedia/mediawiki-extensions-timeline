@@ -3,7 +3,10 @@
 namespace MediaWiki\Extension\Timeline;
 
 use DOMDocument;
+use ExcimerTimer;
 use MediaWiki\Context\RequestContext;
+use MediaWiki\Extension\Timeline\Render\CompileError;
+use MediaWiki\Extension\Timeline\Render\Renderer;
 use MediaWiki\Html\Html;
 use MediaWiki\Logger\LoggerFactory;
 use MediaWiki\MediaWikiServices;
@@ -11,16 +14,17 @@ use MediaWiki\Message\Message;
 use MediaWiki\Output\StreamFile;
 use MediaWiki\Parser\Hook\ParserFirstCallInitHook;
 use MediaWiki\Parser\Parser;
+use MediaWiki\Parser\ParserOutput;
 use MediaWiki\Parser\Sanitizer;
 use MediaWiki\Request\FauxRequest;
 use MediaWiki\Upload\UploadBase;
 use MediaWiki\Upload\UploadFromFile;
 use MediaWiki\WikiMap\WikiMap;
-use Shellbox\Command\BoxedCommand;
+use Throwable;
 use Wikimedia\FileBackend\FileBackend;
 use Wikimedia\FileBackend\FSFileBackend;
 use Wikimedia\LockManager\NullLockManager;
-use Wikimedia\ScopedCallback;
+use Wikimedia\RequestTimeout\TimeoutException as RequestTimeoutException;
 
 class Timeline implements ParserFirstCallInitHook {
 
@@ -29,16 +33,19 @@ class Timeline implements ParserFirstCallInitHook {
 	 */
 	private const int CACHE_VERSION = 5;
 
-	/** Bytes of file.err, and of the output of the script, that are shown */
+	/** Bytes of the error report of the renderer that are shown */
 	private const int MAX_ERROR_SIZE = 64 * 1024;
 
-	/** Largest file.svg or file.map that is verified and stored, in bytes */
+	/** Largest SVG or image map that is verified and stored, in bytes */
 	private const int MAX_OUTPUT_SIZE = 5 * 1024 * 1024;
 
-	/** Messages that scripts/renderTimeline.sh names in its "mw-msg:" line */
-	private const array SCRIPT_MESSAGES = [
-		'timeline-error-internal',
-	];
+	/**
+	 * The limits of a render: the size of the text of one timeline, and the time for all
+	 * timelines of a page together. The time limit needs the excimer extension. The largest
+	 * of 360 timelines of the wikis has 22 KB and takes 0.1 seconds.
+	 */
+	private const int MAX_SOURCE_BYTES = 200_000;
+	private const int MAX_RENDER_SECONDS = 10;
 
 	private static ?FileBackend $backend = null;
 
@@ -76,7 +83,7 @@ class Timeline implements ParserFirstCallInitHook {
 			'code' => $timelinesrc,
 			'options' => $options,
 			'ExtVersion' => self::CACHE_VERSION,
-			// Bump CACHE_VERSION when a change in scripts/ or includes/Render/ changes the output.
+			// Bump CACHE_VERSION when a change in includes/Render/ changes the output.
 		];
 		$hash = \Wikimedia\base_convert( sha1( serialize( $cacheOptions ) ), 16, 36, 31 );
 		$backend = self::getBackend();
@@ -84,14 +91,10 @@ class Timeline implements ParserFirstCallInitHook {
 		// TODO: Implement $wgHashedUploadDirectory layout
 		$pathPrefix = $backend->getContainerStoragePath( 'timeline-render' ) . "/$hash";
 
-		$options += [
-			'pathPrefix' => $pathPrefix,
-		];
-
 		$exists = $backend->fileExists( [ 'src' => "{$pathPrefix}.svg" ] );
 		if ( !$exists ) {
 			try {
-				self::renderTimeline( $timelinesrc, $options );
+				self::renderTimeline( $timelinesrc, $pathPrefix, $pOutput );
 			} catch ( TimelineException $e ) {
 				// TODO: add error tracking category
 				self::recordError( $e );
@@ -131,90 +134,110 @@ class Timeline implements ParserFirstCallInitHook {
 	}
 
 	/**
-	 * Render timeline and save to file backend
-	 *
-	 * A temporary factory directory is created to store things while they're
-	 * being made. The renderTimeline.sh script is invoked via BoxedCommand
-	 * which calls EasyTimeline.php.
-	 *
-	 * The rendered timeline is saved in the file backend using the provided
-	 * 'pathPrefix'.
-	 *
-	 * @param string $timelinesrc
-	 * @param array $options
+	 * Render the timeline and save the SVG, and the image map if it has one, to the file
+	 * backend at $pathPrefix.
 	 *
 	 * @throws TimelineException
 	 */
-	private static function renderTimeline( string $timelinesrc, array $options ): void {
-		global $wgArticlePath, $wgTmpDirectory, $wgShellboxShell, $wgPhpCli;
+	private static function renderTimeline( string $timelinesrc, string $pathPrefix, ParserOutput $pOutput ): void {
+		$result = self::render( $timelinesrc, $pOutput );
+		self::storeTimeline( $result['svg'], $result['map'], $pathPrefix );
+	}
 
-		/* temporary working directory to use */
-		$fuzz = md5( (string)mt_rand() );
-		// @phan-suppress-next-line PhanTypeSuspiciousStringExpression
-		$factoryDirectory = $wgTmpDirectory . "/ET.$fuzz";
-		self::createDirectory( $factoryDirectory, 0700 );
-		// Make sure we clean up the directory at the end of this function
-		$teardown = new ScopedCallback( function () use ( $factoryDirectory ) {
-			self::eraseDirectory( $factoryDirectory );
-		} );
+	/**
+	 * Run the renderer, with a limit for the size of the text and for the time.
+	 *
+	 * @param string $timelinesrc
+	 * @param ParserOutput $pOutput Keeps the time that the timelines of the page used
+	 * @return array{svg:string,map:?string}
+	 * @throws TimelineException
+	 */
+	private static function render( string $timelinesrc, ParserOutput $pOutput ): array {
+		global $wgArticlePath;
 
-		$command = self::boxedCommand()
-			->routeName( 'easytimeline' )
-			->params(
-				$wgShellboxShell,
-				'scripts/renderTimeline.sh'
-			)
-			->inputFileFromString( 'file', $timelinesrc )
-			// Save these as files
-			->outputFileToFile( 'file.svg', "$factoryDirectory/file.svg" )
-			->outputFileToFile( 'file.map', "$factoryDirectory/file.map" )
-			// Save error text in memory
-			->outputFileToString( 'file.err' )
-			->includeStderr()
-			->environment( [
-				'ET_ARTICLEPATH' => MediaWikiServices::getInstance()->getUrlUtils()->expand( $wgArticlePath ) ?? '',
-				'ET_PHP' => $wgPhpCli,
-			] );
-		self::addScript( $command, 'renderTimeline.sh' );
-		self::addScript( $command, 'EasyTimeline.php' );
-		// Shellbox makes "scriptslib" for the directory of "scripts/lib/X.php" and cannot
-		// write the file, so the classes go next to EasyTimeline.php, which looks there too.
-		foreach ( glob( __DIR__ . '/Render/*.php' ) as $file ) {
-			$command->inputFileFromFile( 'scripts/' . basename( $file ), $file );
+		if ( strlen( $timelinesrc ) > self::MAX_SOURCE_BYTES ) {
+			throw new TimelineException( 'timeline-error-size', [ Message::numParam( self::MAX_SOURCE_BYTES ) ] );
 		}
-
-		$result = $command->execute();
-		self::recordShellout( 'render_timeline' );
-
-		if ( $result->wasReceived( 'file.err' ) ) {
-			$error = $result->getFileContents( 'file.err' );
-			self::throwRawException( $error );
+		// The time limit is for all timelines of the page together, as the limit of Scribunto
+		// is for all its modules. A page with many slow timelines then costs no more than one.
+		$used = (float)( $pOutput->getExtensionData( 'timeline-render-seconds' ) ?? 0 );
+		$left = self::MAX_RENDER_SECONDS - $used;
+		if ( $left <= 0 ) {
+			throw new TimelineException( 'timeline-error-time', [ Message::numParam( self::MAX_RENDER_SECONDS ) ] );
 		}
-
-		$stdout = $result->getStdout();
-		if ( $result->getExitCode() != 0 || !strlen( $stdout ) ) {
-			self::throwCompileException( $stdout );
+		$timer = null;
+		$rendering = true;
+		if ( class_exists( ExcimerTimer::class ) ) {
+			$timer = new ExcimerTimer();
+			$timer->setInterval( $left );
+			$timer->setCallback( /** @throws TimelineException */ static function () use ( &$rendering ): void {
+				// An event of the timer can arrive after stop(), when the render is over: an
+				// exception would then come from any code of the wiki
+				if ( $rendering ) {
+					// The renderer has no catch blocks, so this ends the render
+					throw new TimelineException( 'timeline-error-time',
+						[ Message::numParam( self::MAX_RENDER_SECONDS ) ] );
+				}
+			} );
+			$timer->start();
 		}
+		$start = microtime( true );
+		try {
+			try {
+				return Renderer::render( $timelinesrc,
+					MediaWikiServices::getInstance()->getUrlUtils()->expand( $wgArticlePath ) ?? '' );
+			} finally {
+				// Before the catch blocks: the timer must not throw in one of them
+				$rendering = false;
+				$timer?->stop();
+				$seconds = microtime( true ) - $start;
+				$pOutput->setExtensionData( 'timeline-render-seconds', $used + $seconds );
+				self::recordRender( $seconds );
+			}
+		} catch ( CompileError $e ) {
+			self::throwRawException( $e->getMessage() );
+		} catch ( TimelineException | RequestTimeoutException $e ) {
+			// The time limit of the timelines, or of the request
+			throw $e;
+		} catch ( Throwable $e ) {
+			LoggerFactory::getInstance( 'timeline' )->error(
+				'Internal error of the EasyTimeline renderer: {exception}',
+				[ 'exception' => $e ]
+			);
+			throw new TimelineException( 'timeline-error-internal', [ Message::rawParam( Html::element(
+				'pre',
+				[ 'lang' => 'en', 'dir' => 'ltr' ],
+				Renderer::describe( $e )
+			) ) ] );
+		}
+	}
 
-		$svgFile = "{$factoryDirectory}/file.svg";
-		// verifyUpload() reads the whole file on this server, and the files are stored: do not
-		// do that for an output that no real timeline has (the renderer has this limit for the SVG).
-		foreach ( [ 'svg', 'map' ] as $ext ) {
-			$file = "{$factoryDirectory}/file.$ext";
-			$size = is_file( $file ) ? filesize( $file ) : false;
-			if ( $size !== false && $size > self::MAX_OUTPUT_SIZE ) {
-				LoggerFactory::getInstance( 'timeline' )->info(
-					'Timeline output file.{ext} too large: {size} bytes', [ 'ext' => $ext, 'size' => $size ] );
+	/**
+	 * Check the SVG like an upload, and save it and the image map to the file backend.
+	 *
+	 * @throws TimelineException
+	 */
+	private static function storeTimeline( string $svg, ?string $map, string $pathPrefix ): void {
+		// verifyUpload() reads the whole file, and the files are stored: do not do that for an
+		// output that no real timeline has (the renderer has this limit for the SVG).
+		foreach ( [ 'svg' => $svg, 'map' => $map ?? '' ] as $ext => $content ) {
+			if ( strlen( $content ) > self::MAX_OUTPUT_SIZE ) {
+				LoggerFactory::getInstance( 'timeline' )->info( 'Timeline output file.{ext} too large: {size} bytes',
+					[ 'ext' => $ext, 'size' => strlen( $content ) ] );
 				throw new TimelineException( 'timeline-error-storage' );
 			}
 		}
 
+		$svgFile = MediaWikiServices::getInstance()->getTempFSFileFactory()->newTempFSFile( 'timeline_', 'svg' );
+		if ( !$svgFile || file_put_contents( $svgFile->getPath(), $svg ) === false ) {
+			throw new TimelineException( 'timeline-error-temp' );
+		}
 		$request = new FauxRequest( [], true );
 		$request->setUpload( 'file', [
 			'name' => 'file.svg',
 			'type' => 'image/svg',
-			'tmp_name' => $svgFile,
-			'size' => filesize( $svgFile ),
+			'tmp_name' => $svgFile->getPath(),
+			'size' => strlen( $svg ),
 			'error' => '',
 		] );
 
@@ -239,76 +262,19 @@ class Timeline implements ParserFirstCallInitHook {
 			throw new TimelineException( 'timeline-error-storage' );
 		}
 
-		// Copy the output files into storage...
-		$pathPrefix = $options['pathPrefix'];
-		$ops = [];
 		$backend = self::getBackend();
 		$backend->prepare( [ 'dir' => dirname( $pathPrefix ) ] );
-		// Save .map, .svg files
-		foreach ( [ 'map', 'svg' ] as $ext ) {
-			if ( $result->wasReceived( "file.$ext" ) ) {
-				$op = [
-					'op'  => 'store',
-					'src' => "{$factoryDirectory}/file.{$ext}",
-					'dst' => "{$pathPrefix}.{$ext}",
-				];
-				if ( $ext === 'map' ) {
-					$op['headers'] = [ 'Content-Type' => 'text/plain; charset=utf-8' ];
-				}
-				$ops[] = $op;
-			}
+		$ops = [ [ 'op' => 'create', 'content' => $svg, 'dst' => "{$pathPrefix}.svg" ] ];
+		if ( $map !== null ) {
+			$ops[] = [
+				'op' => 'create',
+				'content' => $map,
+				'dst' => "{$pathPrefix}.map",
+				'headers' => [ 'Content-Type' => 'text/plain; charset=utf-8' ],
+			];
 		}
 		if ( !$backend->doQuickOperations( $ops )->isOK() ) {
 			throw new TimelineException( 'timeline-error-storage' );
-		}
-	}
-
-	private static function boxedCommand(): BoxedCommand {
-		return MediaWikiServices::getInstance()->getShellCommandFactory()
-			->createBoxed( 'easytimeline' )
-			->disableNetwork()
-			->firejailDefaultSeccomp();
-	}
-
-	/**
-	 * Add an input file from the scripts directory
-	 */
-	private static function addScript( BoxedCommand $command, string $script ): void {
-		$command->inputFileFromFile( "scripts/$script",
-			__DIR__ . "/../scripts/$script" );
-	}
-
-	/**
-	 * Creates the specified local directory if it does not exist yet.
-	 * Otherwise, it does nothing.
-	 *
-	 * @param string $path Local path to directory to be created.
-	 * @param int|null $mode Chmod value of the new directory.
-	 *
-	 * @throws TimelineException
-	 */
-	private static function createDirectory( string $path, ?int $mode = null ): void {
-		if ( !is_dir( $path ) ) {
-			$rc = wfMkdirParents( $path, $mode, __METHOD__ );
-			if ( !$rc ) {
-				throw new TimelineException( 'timeline-error-temp', [ $path ] );
-			}
-		}
-	}
-
-	/**
-	 * Deletes a local directory with no subdirectories with all files in it.
-	 *
-	 * @param string $dir Local path to the directory that is to be deleted.
-	 */
-	private static function eraseDirectory( string $dir ): void {
-		if ( file_exists( $dir ) ) {
-			// @phan-suppress-next-line PhanPluginUseReturnValueInternalKnown
-			array_map( 'unlink', glob( "$dir/*", GLOB_NOSORT ) );
-			$rc = rmdir( $dir );
-			if ( !$rc ) {
-				wfDebug( __METHOD__ . ": Unable to remove directory $dir\n." );
-			}
 		}
 	}
 
@@ -343,10 +309,10 @@ class Timeline implements ParserFirstCallInitHook {
 	}
 
 	/**
-	 * Cleanup and throw errors from EasyTimeline.php
+	 * Show the error report of the renderer for an error in the timeline.
 	 *
 	 * Only the well-formed error envelope emitted by Compiler::abort()
-	 * is reflected back to the requester. Anything else in file.err is
+	 * is reflected back to the requester. Anything else is
 	 * logged server-side only, with a generic error surfaced to the user.
 	 *
 	 * @throws TimelineException
@@ -359,7 +325,7 @@ class Timeline implements ParserFirstCallInitHook {
 
 		if ( !str_starts_with( $err, '<p>EasyTimeline ' ) ) {
 			LoggerFactory::getInstance( 'timeline' )->warning(
-				'Unexpected EasyTimeline file.err contents',
+				'Unexpected EasyTimeline error report',
 				[ 'error' => $err ]
 			);
 			throw new TimelineException( 'timeline-compilererr', [ '' ] );
@@ -390,58 +356,6 @@ class Timeline implements ParserFirstCallInitHook {
 			$encErr
 		) ) ];
 		throw new TimelineException( 'timeline-compilererr', $params );
-	}
-
-	/**
-	 * Get error information from the output returned by scripts/renderTimeline.sh
-	 * and throw a relevant error.
-	 *
-	 * @throws TimelineException
-	 */
-	private static function throwCompileException( string $stdout ): never {
-		$message = self::extractMessage( $stdout ) ?? 'timeline-compilererr';
-		if ( strlen( $stdout ) > self::MAX_ERROR_SIZE ) {
-			$stdout = mb_strcut( $stdout, 0, self::MAX_ERROR_SIZE ) . "\n...";
-		}
-		// Add stdout (always in English) as a param, wrapped in <pre>. A raw param: the HTML
-		// is complete, and the output can quote the timeline.
-		$params = [ Message::rawParam( Html::element(
-			'pre',
-			[ 'lang' => 'en', 'dir' => 'ltr' ],
-			$stdout
-		) ) ];
-		throw new TimelineException( $message, $params );
-	}
-
-	/**
-	 * Parse the script return value and extract the mw-msg line. Modify the text to remove
-	 * the mw-msg lines. Return the message key, or null if there was no mw-msg line.
-	 *
-	 * The output also has the stderr of PHP, so a line there can look like a mw-msg line
-	 * too. renderTimeline.sh writes its own line after the command fails, so the last line
-	 * is used, only a known key is accepted, and the line gives no message params.
-	 */
-	private static function extractMessage( string &$stdout ): ?string {
-		$filteredStdout = '';
-		$messageName = null;
-		foreach ( explode( "\n", $stdout ) as $line ) {
-			if ( preg_match( '/^mw-msg:\t([^\t]*)/', $line, $m ) ) {
-				$messageName = $m[1];
-			} else {
-				if ( $filteredStdout !== '' ) {
-					$filteredStdout .= "\n";
-				}
-				$filteredStdout .= $line;
-			}
-		}
-		$stdout = $filteredStdout;
-		if ( $messageName === null ) {
-			return null;
-		}
-		if ( !in_array( $messageName, self::SCRIPT_MESSAGES, true ) ) {
-			$messageName = 'timeline-error-internal';
-		}
-		return $messageName;
 	}
 
 	/**
@@ -510,13 +424,13 @@ class Timeline implements ParserFirstCallInitHook {
 	}
 
 	/**
-	 * Track how often we do each type of shellout in statsd
+	 * Track the time of each render, which also counts the renders. The errors are in
+	 * timeline_error_total.
 	 */
-	private static function recordShellout( string $type ): void {
+	private static function recordRender( float $seconds ): void {
 		MediaWikiServices::getInstance()->getStatsFactory()
-			->getCounter( 'timeline_shell_total' )
-			->setLabel( 'type', $type )
-			->increment();
+			->getTiming( 'timeline_render_seconds' )
+			->observeSeconds( $seconds );
 	}
 
 	/**

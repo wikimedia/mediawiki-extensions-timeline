@@ -12,6 +12,8 @@
 	"timeline-desc": "{{desc|name=Timeline|url=https://www.mediawiki.org/wiki/Extension:EasyTimeline}}",
 	"timeline-error-storage": "Used as error message when the outputted files cannot be stored",
 	"timeline-error-temp": "Used as error message when temporary files cannot be created",
+	"timeline-error-size": "Error message shown when the text of a timeline is too large.\n* $1 - the largest number of bytes that the text can have",
+	"timeline-error-time": "Error message shown when drawing the timelines of a page does not finish in time. The limit is for all timelines of the page together.\n* $1 - the time limit, in seconds",
 	"timeline-error-internal": "Error message shown when the program that draws the timeline fails for a reason that is not an error in the text of the timeline.\n* $1 - the details of the error, in English",
 	"timeline-error-command": "Used as error message when executing a command failed. $1 is the command that was run.",
 	"timeline-invalidmap": "Used as error message if failed to load XML or the first node in XML is not \"map\".",

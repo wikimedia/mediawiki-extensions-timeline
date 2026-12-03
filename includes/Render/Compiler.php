@@ -351,15 +351,17 @@ final class Compiler {
 
 		if ( !Regex::match( '/^\s*$/', $this->line ) ) {
 			if ( !Regex::match( '/^\s*Define/i', $this->line ) ) {
-				$this->line = Regex::replaceCallback( '/(\$[a-zA-Z0-9]+)/',
-					fn ( $m ) => $this->getDefine( $m[1] ), $this->line );
-				// A Define can be used many times in a line, in an id as in a text
+				// A Define can be used many times in a line, in an id as in a text. Count while
+				// expanding, so a line that is far over the limit is never built in memory.
 				$this->expandedLength += strlen( $this->line );
-				if ( $this->expandedLength > self::MAX_EXPANDED_LENGTH ) {
-					$this->line = '';
-					$this->abort( 'The timeline is longer than ' . self::MAX_EXPANDED_LENGTH
-						. ' characters after the expansion of its Defines' );
-				}
+				$this->checkExpandedLength();
+				$this->line = Regex::replaceCallback( '/(\$[a-zA-Z0-9]+)/',
+					function ( $m ) {
+						$value = $this->getDefine( $m[1] );
+						$this->expandedLength += strlen( $value ) - strlen( $m[1] );
+						$this->checkExpandedLength();
+						return $value;
+					}, $this->line );
 			}
 			$this->line = self::encodeInput( $this->line );
 		}
@@ -471,6 +473,17 @@ final class Compiler {
 
 		if ( $text !== '' ) {
 			$this->attributes['text'] = self::parseText( $text );
+		}
+	}
+
+	/**
+	 * @throws CompileError
+	 */
+	private function checkExpandedLength(): void {
+		if ( $this->expandedLength > self::MAX_EXPANDED_LENGTH ) {
+			$this->line = '';
+			$this->abort( 'The timeline is longer than ' . self::MAX_EXPANDED_LENGTH
+				. ' characters after the expansion of its Defines' );
 		}
 	}
 
