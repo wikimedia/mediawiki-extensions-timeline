@@ -1,0 +1,18 @@
+ImageSize = width:400 height:200
+PlotArea = left:50 right:20 top:20 bottom:60
+Period = from:1900 till:2000
+TimeAxis = orientation:horizontal
+ScaleMajor = increment:20 start:1900
+
+Colors =
+  id:pres value:skyblue legend:[[President]]
+  id:vice value:orange legend:Vice_[[Vice_president|president]]
+  id:plain value:gray(0.5) legend:Plain
+
+Legend = orientation:horizontal position:bottom
+
+PlotData =
+  bar:A from:1900 till:1950 color:pres
+  bar:A from:1950 till:2000 color:vice
+  bar:B from:1920 till:1980 color:pres
+  bar:B from:1980 till:2000 color:plain

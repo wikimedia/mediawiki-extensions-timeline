@@ -82,6 +82,8 @@ final class Compiler {
 	private array $consts = [];
 	private array $colors = [];
 	private array $colorLabels = [];
+	/** @var string[][] color => [ link, hint ] of its legend */
+	private array $legendLinks = [];
 	private array $backgroundColors = [];
 	private array $axis = [];
 	/** @var string[] */
@@ -658,6 +660,7 @@ final class Compiler {
 			$this->checkPreset( 'Colors' );
 
 			$legendValue = '';
+			$legendLink = null;
 			$colorValue = '';
 			foreach ( $this->attributes as $attribute => $attrValue ) {
 				$attrValue = self::str( $attrValue );
@@ -669,6 +672,15 @@ final class Compiler {
 						$this->legendData[] = $colorName;
 					} elseif ( !Regex::match( '/^[nN]$/', $attrValue ) ) {
 						$legendValue = self::parseText( $legendValue );
+						if ( Regex::match( '/\[\[.+\]\]/', $legendValue ) ) {
+							[ $legendValue, $link, $hint ] = $this->processWikiLink( $legendValue, '', '' );
+							// placeholder, fixSvg() makes it a link
+							$this->linksSvg[] = self::decodeInput( $link );
+							$lcnt = count( $this->linksSvg ) - 1;
+							$legendValue = Regex::replace( '/\[\[([^\]]+)\]\]/', "[$lcnt" . '[$1]' . "$lcnt]",
+								$legendValue, 1 );
+							$legendLink = [ $link, $hint ];
+						}
 						$this->legendData[] = $legendValue;
 					}
 				} elseif ( Regex::match( '/Value/i', $attribute ) ) {
@@ -708,6 +720,10 @@ final class Compiler {
 			}
 			if ( $valid ) {
 				$this->storeColor( self::str( $colorName ), $colorValue, $legendValue );
+				if ( $legendLink ) {
+					$this->legendLinks[strtolower( self::str( $colorName ) )] = $legendLink;
+					$this->hasMap = true;
+				}
 			} else {
 				$this->error( $message );
 			}
@@ -2220,6 +2236,10 @@ final class Compiler {
 			$this->script .= "#proc legendentry\n  sampletype: color\n";
 			if ( ( $this->colorLabels[$color] ?? '' ) !== '' ) {
 				$this->script .= '  label: ' . $this->colorLabels[$color] . "\n";
+			}
+			if ( isset( $this->legendLinks[$color] ) ) {
+				[ $link, $hint ] = $this->legendLinks[$color];
+				$this->script .= "  clickmapurl: $link\n  clickmaplabel: $hint\n";
 			}
 			$this->script .= "  details: $value\n  tag: $color\n\n";
 		}

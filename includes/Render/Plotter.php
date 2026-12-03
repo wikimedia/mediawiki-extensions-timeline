@@ -102,6 +102,8 @@ final class Plotter {
 	 */
 	private array $legMem = [];
 	private string $legText = '';
+	/** @var string[][] legend entry => [ link, hint ], outside the 5000 byte buffer */
+	private array $legLinks = [];
 	private const LE_TAG = 0;
 	private const LE_LABEL = 104;
 	private const LE_PARM3 = 208;
@@ -1197,6 +1199,8 @@ final class Plotter {
 		$sampletype = 'none';
 		$spec1 = '';
 		$tag = '';
+		$url = '';
+		$hint = '';
 		foreach ( $this->attrs() as [ $attr, $val ] ) {
 			if ( $attr === 'label' ) {
 				$label = $val;
@@ -1206,8 +1210,13 @@ final class Plotter {
 				$sampletype = $val;
 			} elseif ( $attr === 'details' ) {
 				$spec1 = $val;
+			} elseif ( $attr === 'clickmapurl' ) {
+				$url = $val;
+			} elseif ( $attr === 'clickmaplabel' ) {
+				$hint = $val;
 			}
 		}
+		$this->legLinks[$this->legMem[self::LE_NLE] ?? 0] = [ $url, $hint ];
 		// LEGEND_COLOR = 1, none = 0
 		$this->addLegent( $sampletype === 'color' ? 1 : 0, $label, $tag, $spec1 );
 	}
@@ -1668,6 +1677,7 @@ final class Plotter {
 			if ( !$noclear ) {
 				$this->legMem[self::LE_NLE] = 0;
 				$this->legMem[self::LE_AVAIL] = 0;
+				$this->legLinks = [];
 			}
 			return;
 		}
@@ -1714,11 +1724,16 @@ final class Plotter {
 				$this->inPart( Canvas::PART_SWATCH,
 					fn () => $this->cblock( $x - ( $swatch + 0.1 ), $y, $x - 0.1, $y + $swatch, $color, $outline ) );
 			}
-			[ $nlines, $maxlen ] = self::measuretext( $label );
+			// Measure the text without the link placeholder of the compiler
+			[ $nlines, $maxlen ] = self::measuretext( Regex::replace( '/\[\d+\[(.*?)\]\d+\]/', '$1', $label ) );
 			$maxtwidth = max( $maxtwidth, $maxlen );
 			[ , $adjx, $adjy ] = $this->textdet( $details, -2 );
 			$this->mov( $x + $adjx, $y + $adjy );
 			$this->dotext( $label, 'T' );
+			[ $url, $hint ] = $this->legLinks[$j] ?? [ '', '' ];
+			$top = $y + $adjy + $this->curTextHeight;
+			$this->clickmapEntry( $url, $x + $adjx, $top - $nlines * 1.2 * $this->curTextHeight,
+				$x + $adjx + $maxlen * $this->curTextWidth, $top, false, $hint );
 			if ( !$across ) {
 				$y -= ( ( $this->curTextHeight * $nlines ) + 0.03 );
 				if ( $y < 0.0 ) {
@@ -1736,6 +1751,7 @@ final class Plotter {
 		if ( !$noclear ) {
 			$this->legMem[self::LE_NLE] = 0;
 			$this->legMem[self::LE_AVAIL] = 0;
+			$this->legLinks = [];
 		}
 	}
 
