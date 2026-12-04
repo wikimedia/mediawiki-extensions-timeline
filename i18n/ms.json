@@ -6,6 +6,11 @@
 		]
 	},
 	"timeline-desc": "Menambah tag <code>&lt;timeline&gt;</code> untuk mencipta garis masa",
+	"timeline-error-storage": "Ralat garis masa. Tidak dapat menyimpan fail hasil",
+	"timeline-error-temp": "Ralat garis masa. Tidak dapat mencipta fail sementara",
+	"timeline-error-command": "Ralat garis masa. Perintahnya ialah: $1",
 	"timeline-invalidmap": "Peta imej yang dijana oleh EasyTimeline tidak sah",
-	"timeline-tracking-category": "Laman menggunakan sambungan EasyTimeline"
+	"timeline-tracking-category": "Laman menggunakan sambungan EasyTimeline",
+	"timeline-tracking-category-desc": "Laman tersebut mengandungi tag <code>&lt;timeline&gt;</code>",
+	"timeline-compilererr": "Tidak dapat mengkompil input EasyTimeline: $1"
 }
