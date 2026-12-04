@@ -12,6 +12,5 @@
 	"timeline-invalidmap": "Грешна карта за слика доздадена од EasyTimeline",
 	"timeline-tracking-category": "Страници што го користат додатокот EasyTimeline",
 	"timeline-tracking-category-desc": "Страницава содржи ознака <code>&lt;timeline&gt;</code>",
-	"timeline-compilererr": "Не можам да го срочам вносот на EasyTimeline:\n$1",
-	"timeline-rsvg-error": "Не можам да претворам SVG во PNG:\n$1"
+	"timeline-compilererr": "Не можам да го срочам вносот на EasyTimeline:\n$1"
 }

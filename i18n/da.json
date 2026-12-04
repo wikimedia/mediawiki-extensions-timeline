@@ -15,6 +15,5 @@
 	"timeline-invalidmap": "Ugyldigt klikbart grafikobjekt genereret af EasyTimeline",
 	"timeline-tracking-category": "Sider der bruger EasyTimeline-udvidelsen",
 	"timeline-tracking-category-desc": "Siden indeholder et <code>&lt;timeline&gt;</code>-tag",
-	"timeline-compilererr": "Kunne ikke oversætte EasyTimeline-input:\n$1",
-	"timeline-rsvg-error": "Kan ikke konvertere SVG til PNG:\n$1"
+	"timeline-compilererr": "Kunne ikke oversætte EasyTimeline-input:\n$1"
 }

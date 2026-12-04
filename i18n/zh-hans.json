@@ -25,6 +25,5 @@
 	"timeline-invalidmap": "EasyTimeline生成的图像地图无效",
 	"timeline-tracking-category": "使用简易时间线扩展的页面",
 	"timeline-tracking-category-desc": "页面含有<code>&lt;timeline&gt;</code>标签",
-	"timeline-compilererr": "无法编译EasyTimeline输入：$1",
-	"timeline-rsvg-error": "无法把SVG转换为PNG：$1"
+	"timeline-compilererr": "无法编译EasyTimeline输入：$1"
 }

@@ -15,6 +15,5 @@
 	"timeline-invalidmap": "EasyTimeline hat eine ungültige Grafik generiert.",
 	"timeline-tracking-category": "Seiten, die Timeline-Erweiterung verwenden",
 	"timeline-tracking-category-desc": "Diese Seite enthält ein <code>&lt;timeline&gt;</code>-Tag.",
-	"timeline-compilererr": "Die Eingabe für EasyTimeline kann nicht kompiliert werden:\n$1",
-	"timeline-rsvg-error": "SVG konnte nicht zu PNG konvertiert werden:\n$1"
+	"timeline-compilererr": "Die Eingabe für EasyTimeline kann nicht kompiliert werden:\n$1"
 }

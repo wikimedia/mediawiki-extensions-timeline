@@ -13,6 +13,5 @@
 	"timeline-invalidmap": "Peta imej yang dijana oleh EasyTimeline tidak sah",
 	"timeline-tracking-category": "Laman menggunakan sambungan EasyTimeline",
 	"timeline-tracking-category-desc": "Laman tersebut mengandungi tag <code>&lt;timeline&gt;</code>",
-	"timeline-compilererr": "Tidak dapat mengkompil input EasyTimeline: $1",
-	"timeline-rsvg-error": "Tidak dapat menukar SVG ke PNG:\n$1"
+	"timeline-compilererr": "Tidak dapat mengkompil input EasyTimeline: $1"
 }

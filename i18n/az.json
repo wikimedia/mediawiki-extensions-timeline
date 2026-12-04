@@ -15,6 +15,5 @@
 	"timeline-invalidmap": "EasyTimeline tərəfindən etibarsız şəkil xəritəsi yaradıldı",
 	"timeline-tracking-category": "EasyTimeline uzantısından istifadə edən səhifələr",
 	"timeline-tracking-category-desc": "Səhifədə <code>&lt;timeline&gt;</code> teqi var",
-	"timeline-compilererr": "EasyTimeline girişini tərtib etmək mümkün deyil:\n$1",
-	"timeline-rsvg-error": "SVG-ni PNGy-ə çevirmək mümkün olmadı:\n$1"
+	"timeline-compilererr": "EasyTimeline girişini tərtib etmək mümkün deyil:\n$1"
 }

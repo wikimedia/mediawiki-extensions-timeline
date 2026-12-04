@@ -11,6 +11,5 @@
 	"timeline-invalidmap": "Ugyldig bildekart opprettet av EasyTimeline",
 	"timeline-tracking-category": "Sider som bruker EasyTimeline-utvidelsen",
 	"timeline-tracking-category-desc": "Siden inkluderer en <code><nowiki><timeline></nowiki></code>-tagg",
-	"timeline-compilererr": "Kunne ikke kompilere EasyTimeline-innputt:\n$1",
-	"timeline-rsvg-error": "Kunne ikke konvertere SVG til PNG:\n$1"
+	"timeline-compilererr": "Kunne ikke kompilere EasyTimeline-innputt:\n$1"
 }

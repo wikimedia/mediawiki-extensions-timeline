@@ -11,6 +11,5 @@
 	"timeline-invalidmap": "Mappa de imagine invalide generate per EasyTimeline",
 	"timeline-tracking-category": "Paginas que usa le extension EasyTimeline",
 	"timeline-tracking-category-desc": "Le pagina contine un etiquetta <code>&lt;timeline&gt;</code>",
-	"timeline-compilererr": "Impossibile compilar le entrata EasyTimeline:\n$1",
-	"timeline-rsvg-error": "Impossibile converter SVG in MP3:\n$1"
+	"timeline-compilererr": "Impossibile compilar le entrata EasyTimeline:\n$1"
 }

@@ -13,6 +13,5 @@
 	"timeline-invalidmap": "Mapa de imaxe non válido xerado por EasyTimeline",
 	"timeline-tracking-category": "Páxinas que usan a extensión EasyTimeline",
 	"timeline-tracking-category-desc": "A páxina inclúe unha etiqueta <code>&lt;timeline&gt;</code>",
-	"timeline-compilererr": "Non se puido compilar a entrada de EasyTimeline:\n$1",
-	"timeline-rsvg-error": "Non se puido converter de SVG a PNG:\n$1"
+	"timeline-compilererr": "Non se puido compilar a entrada de EasyTimeline:\n$1"
 }

@@ -11,6 +11,5 @@
 	"timeline-invalidmap": "نەخشەی وێنەیەکی نادروست دروستکرا لەلایەن EasyTimelineەوە",
 	"timeline-tracking-category": "ئەو پەڕانەی کاتھێڵ بەکاردەھێنن",
 	"timeline-tracking-category-desc": "پەڕەکە تاگی <code><timeline></code> لەخۆدەگرێت",
-	"timeline-compilererr": "نەتواندرا تێچووی EasyTimeline کۆبکرێتەوە:\n$1",
-	"timeline-rsvg-error": "نەتواندرا ئێس ڤی جی بگۆڕدرێت بۆ پی ئێن جی:\n$1"
+	"timeline-compilererr": "نەتواندرا تێچووی EasyTimeline کۆبکرێتەوە:\n$1"
 }

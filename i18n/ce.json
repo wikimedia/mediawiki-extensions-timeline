@@ -11,6 +11,5 @@
 	"timeline-invalidmap": "EasyTimeline дина суьртан гӀалат долу карта",
 	"timeline-tracking-category": "EasyTimeline шордар лелош йолу агӀонаш",
 	"timeline-tracking-category-desc": "ХӀокху агӀонна йукъахь йу тег <code>&lt;timeline&gt;</code>",
-	"timeline-compilererr": "EasyTimeline чудалар хӀотто аьтто бац:\n$1",
-	"timeline-rsvg-error": "SVG → PNG хийца аьтто бац:\n$1"
+	"timeline-compilererr": "EasyTimeline чудалар хӀотто аьтто бац:\n$1"
 }

@@ -15,6 +15,5 @@
 	"timeline-invalidmap": "EasyTimeline heeft een ongeldige afbeelding gegenereerd",
 	"timeline-tracking-category": "Pagina's die EasyTimeline gebruiken",
 	"timeline-tracking-category-desc": "De pagina bevat een <code>&lt;timeline&gt;</code>-tag.",
-	"timeline-compilererr": "Kan EasyTimeline-invoer niet compileren:\n$1",
-	"timeline-rsvg-error": "Kan SVG niet naar PNG omzetten:\n$1"
+	"timeline-compilererr": "Kan EasyTimeline-invoer niet compileren:\n$1"
 }

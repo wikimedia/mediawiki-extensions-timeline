@@ -13,6 +13,5 @@
 	"timeline-invalidmap": "EasyTimeline tarafından geçersiz resim haritası oluşturuldu",
 	"timeline-tracking-category": "KolayZamanÇizelgesi kullanan sayfalar",
 	"timeline-tracking-category-desc": "Sayfa bir <code>&lt;timeline&gt;</code> etiketi içeriyor",
-	"timeline-compilererr": "EasyTimeline girişi derlenemiyor:\n$1",
-	"timeline-rsvg-error": "SVG, PNG'ye dönüştürülemiyor:\n$1"
+	"timeline-compilererr": "EasyTimeline girişi derlenemiyor:\n$1"
 }

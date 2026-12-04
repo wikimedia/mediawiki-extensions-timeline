@@ -13,6 +13,5 @@
 	"timeline-invalidmap": "Μή έγκυρος χάρτης εικόνας παρηγμένης από το EasyTimeline",
 	"timeline-tracking-category": "Σελίδες που χρησιμοποιούν το Χρονολόγιο",
 	"timeline-tracking-category-desc": "Η σελίδα περιλαμβάνει μια ετικέτα <code>&lt;timeline&gt;</code>",
-	"timeline-compilererr": "Αδυναμία μεταγλώττισης της εισόδου του EasyTimeLine:\n$1",
-	"timeline-rsvg-error": "Δεν είναι δυνατή η μετατροπή του SVG σε PNG:\n $1"
+	"timeline-compilererr": "Αδυναμία μεταγλώττισης της εισόδου του EasyTimeLine:\n$1"
 }

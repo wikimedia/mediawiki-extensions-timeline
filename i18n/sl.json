@@ -13,6 +13,5 @@
 	"timeline-invalidmap": "Neveljavna slika zemljevida generirana z EasyTimeline",
 	"timeline-tracking-category": "Strani s časovnico Timeline",
 	"timeline-tracking-category-desc": "Stran vključuje značko <code>&lt;timeline&gt;</code>",
-	"timeline-compilererr": "Vnosa EasyTimeline ni bilo mogoče prevesti:\n$1",
-	"timeline-rsvg-error": "SVG-ja ni bilo mogoče pretvoriti v PNG:\n$1"
+	"timeline-compilererr": "Vnosa EasyTimeline ni bilo mogoče prevesti:\n$1"
 }

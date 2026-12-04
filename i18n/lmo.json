@@ -11,6 +11,5 @@
 	"timeline-invalidmap": "Mappa d'imagin minga valida ingenerada da EasyTimeline",
 	"timeline-tracking-category": "Pagine che droven Timeline",
 	"timeline-tracking-category-desc": "La pagina la conten l'eticheta <code><nowiki><timeline></nowiki></code>",
-	"timeline-compilererr": "Impossibil compilà el dad in entrada EasyTimeline:\n$1",
-	"timeline-rsvg-error": "Impossibil trasformà on SVG in on PNG:\n$1"
+	"timeline-compilererr": "Impossibil compilà el dad in entrada EasyTimeline:\n$1"
 }

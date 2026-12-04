@@ -15,6 +15,5 @@
 	"timeline-invalidmap": "تصویر نقشهٔ نامعتبر ایجادشده توسط EasyTimeline",
 	"timeline-tracking-category": "صفحه‌هایی که از افزونه گاه‌شمار آسان استفاده می‌کنند",
 	"timeline-tracking-category-desc": "صفحه حاوی یک برچسب <code>&lt;timeline&gt;</code> است",
-	"timeline-compilererr": "ناتوان در جمع‌آوری ورودی گاه‌شمار آسان:\n$1",
-	"timeline-rsvg-error": "قادر به تبدیل SVG به PNG نیست:\n$1"
+	"timeline-compilererr": "ناتوان در جمع‌آوری ورودی گاه‌شمار آسان:\n$1"
 }

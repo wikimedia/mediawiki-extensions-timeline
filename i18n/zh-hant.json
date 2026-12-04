@@ -17,6 +17,5 @@
 	"timeline-invalidmap": "EasyTimeline 產生的影像地圖無效",
 	"timeline-tracking-category": "有使用簡易時間軸擴充功能的頁面",
 	"timeline-tracking-category-desc": "含有 <code>&lt;timeline&gt;</code> 標籤的頁面。",
-	"timeline-compilererr": "無法編譯 EasyTimeline 輸入：\n$1",
-	"timeline-rsvg-error": "無法將 SVG 轉換為 PNG：\n$1"
+	"timeline-compilererr": "無法編譯 EasyTimeline 輸入：\n$1"
 }

@@ -10,6 +10,5 @@
 	"timeline-desc": "Přidává značku <code>&lt;timeline&gt;</code> na vytváření časových os",
 	"timeline-invalidmap": "Neplatná mapa k obrázku vytvořená pomocí EasyTimeline",
 	"timeline-tracking-category": "Stránky používající rozšíření EasyTimeline",
-	"timeline-compilererr": "Zkompilování vstupu EasyTimeline se nezdařilo:\n$1",
-	"timeline-rsvg-error": "Převod formátu SVG na PNG se nezdařil:\n$1"
+	"timeline-compilererr": "Zkompilování vstupu EasyTimeline se nezdařilo:\n$1"
 }

@@ -12,6 +12,5 @@
 	"timeline-desc": "Добавляет тег <code>&lt;timeline&gt;</code> для создания временных шкал",
 	"timeline-invalidmap": "Ошибочная карта изображения, созданная EasyTimeline",
 	"timeline-tracking-category": "Страницы, использующие расширение EasyTimeline",
-	"timeline-tracking-category-desc": "Эта страница включает в себя тег <code>&lt;timeline&gt;</code>",
-	"timeline-rsvg-error": "Невозможно сконвертировать SVG в PNG:\n$1"
+	"timeline-tracking-category-desc": "Эта страница включает в себя тег <code>&lt;timeline&gt;</code>"
 }

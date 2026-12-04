@@ -14,6 +14,5 @@
 	"timeline-invalidmap": "صورة خريطة غير صحيحة تم توليدها بواسطة EasyTimeline",
 	"timeline-tracking-category": "صفحات تستخدم امتداد EasyTimeline",
 	"timeline-tracking-category-desc": "تتضمن الصفحة علامة <code><timeline></code>",
-	"timeline-compilererr": "تعذر تجميع إدخال EasyTimeline:\n$1",
-	"timeline-rsvg-error": "تعذر تحويل SVG إلى PNG:\n$1"
+	"timeline-compilererr": "تعذر تجميع إدخال EasyTimeline:\n$1"
 }
