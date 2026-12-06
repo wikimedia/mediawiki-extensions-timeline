@@ -26,12 +26,14 @@ require_once "$IP/maintenance/Maintenance.php";
 class DeleteOldTimelineFiles extends Maintenance {
 	public function __construct() {
 		parent::__construct();
-		$this->addDescription( "Deletes old score files from storage" );
+		$this->addDescription(
+			"Deletes old score files from storage. Either those before --date, or unconditionally all png files."
+		);
 		$this->addOption(
 			'date',
 			'Delete EasyTimeline files that were created before this date (e.g. 20170101000000)',
+			false,
 			true,
-			true
 		);
 		$this->addOption( 'dry-run', 'Do not actually delete files' );
 		$this->requireExtension( "EasyTimeline" );
@@ -44,16 +46,20 @@ class DeleteOldTimelineFiles extends Maintenance {
 		$dryRun = $this->hasOption( 'dry-run' );
 
 		$filesToDelete = [];
+		$hasDateOption = $this->hasOption( 'date' );
 		$deleteDate = $this->getOption( 'date' );
 		foreach (
 			$backend->getFileList( [ 'dir' => $dir, 'adviseStat' => true ] ) as $file
 		) {
 			$fullPath = $dir . '/' . $file;
-			$timestamp = $backend->getFileTimestamp( [ 'src' => $fullPath ] );
-			if ( $timestamp < $deleteDate ) {
+			if (
+				strtolower( pathinfo( $file, PATHINFO_EXTENSION ) ) === 'png' ||
+				( $hasDateOption &&
+				$backend->getFileTimestamp( [ 'src' => $fullPath ] ) < $deleteDate )
+			) {
 				if ( $dryRun ) {
 					$this->output(
-						"{$fullPath} {$timestamp}\n"
+						"{$fullPath} {$backend->getFileTimestamp( [ 'src' => $fullPath ] )}\n"
 					);
 				}
 				$filesToDelete[] = [ 'op' => 'delete', 'src' => $fullPath, ];
