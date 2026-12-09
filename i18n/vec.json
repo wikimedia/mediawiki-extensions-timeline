@@ -2,10 +2,16 @@
 	"@metadata": {
 		"authors": [
 			"Candalua",
-			"Fierodelveneto"
+			"Fierodelveneto",
+			"Vajotwo"
 		]
 	},
 	"timeline-desc": "Zonta el tag <code>&lt;timeline&gt;</code> par crear grafici tenporali",
+	"timeline-error-storage": "Eror de Timeline. No se ga podesto salvar i file de rexułtato",
+	"timeline-error-temp": "Eror de Timeline. No se ga podesto crear i file tenporanei",
+	"timeline-error-command": "Eror de Timeline. El comando el jera: $1",
 	"timeline-invalidmap": "EasyTimeline gà generà na mapa de imagine mia valida",
-	"timeline-tracking-category": "Pàjine che łe dòpara el Timeline"
+	"timeline-tracking-category": "Pàjine che dòpara l’estension EasyTimeline",
+	"timeline-tracking-category-desc": "Ła pàjina ła contien un tag <code>&lt;timeline&gt;</code>",
+	"timeline-compilererr": "No se ga podesto conpiłar i dati in entrada de EasyTimeline:\n$1"
 }
