@@ -4,5 +4,13 @@
 			"Tauqeerkhansurani"
 		]
 	},
-	"timeline-tracking-category-desc": "ورقے وچ <code>&lt;timeline&gt;</code> ٹیگ شامل ہے"
+	"timeline-desc": "<code>&lt;timeline&gt;</code> ٹیگ شامل کریندے ٹائم لائن بݨاوݨ کیتے",
+	"timeline-error-storage": "ٹائم لائن خرابی۔ آؤٹ پٹ فائلاں محفوظ نئیں تھی سڳیاں",
+	"timeline-error-temp": "ٹائم لائن خرابی۔ عارضی فائلاں نئیں بݨ سڳیاں",
+	"timeline-error-internal": "ٹائم لائن خرابی۔ رینڈرر اندرونی خرابی دی وجہ توں رک ڳیا: $1",
+	"timeline-error-command": "ٹائم لائن خرابی۔ حکم ہا: $1",
+	"timeline-invalidmap": "EasyTimeline ولوں بݨایا غلط تصویری نقشہ",
+	"timeline-tracking-category": "EasyTimeline توسیع ورتدے صفحے",
+	"timeline-tracking-category-desc": "ورقے وچ <code>&lt;timeline&gt;</code> ٹیگ شامل ہے",
+	"timeline-compilererr": "EasyTimeline ان پٹ مرتب کرݨ توں قاصر: $1"
 }
