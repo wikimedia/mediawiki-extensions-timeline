@@ -10,6 +10,8 @@
 	"timeline-desc": "Zaman xətti yaratmaq üçün <code>&lt;timeline&gt;</code> etiketini edir",
 	"timeline-error-storage": "Zaman qrafiki xətası. Çıxış fayllarını saxlamaq mümkün olmadı",
 	"timeline-error-temp": "Zaman qrafiki xətası. Müvəqqəti fayllar yaratmaq mümkün olmadı",
+	"timeline-error-size": "Zaman qrafiki xətası. Zaman qrafikinin mətni {{PLURAL:$1|$1 baytdan}} böyükdür.",
+	"timeline-error-time": "Zaman qrafiki xətası. Səhifədəki zaman qrafiklərinin çəkilməsi {{PLURAL:$1|$1 saniyədən}} çox vaxt apardı.",
 	"timeline-error-internal": "Zaman xətti xətası. Renderer daxili xəta səbəbindən dayandı:\n$1",
 	"timeline-error-command": "Zaman qrafiki xətası. Əmr belə idi: $1",
 	"timeline-invalidmap": "EasyTimeline tərəfindən etibarsız şəkil xəritəsi yaradıldı",

@@ -10,6 +10,8 @@
 	"timeline-desc": "Tilføjer tagget <code>&lt;timeline&gt;</code> til at oprette tidslinjer",
 	"timeline-error-storage": "Tidslinjefejl. Outputfiler kunne ikke gemmes.",
 	"timeline-error-temp": "Tidslinjefejl. Midlertidige filer kunne ikke oprettes.",
+	"timeline-error-size": "Tidslinjefejl. Teksten på tidslinjen er større end $1 {{PLURAL:$1|byte|bytes}}",
+	"timeline-error-time": "Tidslinjefejl. Det tog mere end $1 {{PLURAL:$1| sekund|sekunder}} at tegne sidens tidslinjer.",
 	"timeline-error-internal": "Tidslinjefejl. Rendereren stoppede på grund af en intern fejl:\n$1",
 	"timeline-error-command": "Tidslinjefejl. Kommandoen var: $1",
 	"timeline-invalidmap": "Ugyldigt klikbart grafikobjekt genereret af EasyTimeline",

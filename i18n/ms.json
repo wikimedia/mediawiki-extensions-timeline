@@ -8,6 +8,8 @@
 	"timeline-desc": "Menambah tag <code>&lt;timeline&gt;</code> untuk mencipta garis masa",
 	"timeline-error-storage": "Ralat garis masa. Tidak dapat menyimpan fail hasil",
 	"timeline-error-temp": "Ralat garis masa. Tidak dapat mencipta fail sementara",
+	"timeline-error-size": "Ralat garis masa. Teks garis masa tersebut adalah lebih besar daripada $1 {{PLURAL:$1|bait}}",
+	"timeline-error-time": "Ralat garis masa. Garis masa laman tersebut mengambil masa lebih daripada $1 {{PLURAL:$1|saat}} untuk dilukis",
 	"timeline-error-internal": "Ralat garis masa. Penghurai berhenti disebabkan oleh ralat dalaman: $1",
 	"timeline-error-command": "Ralat garis masa. Perintahnya ialah: $1",
 	"timeline-invalidmap": "Peta imej yang dijana oleh EasyTimeline tidak sah",

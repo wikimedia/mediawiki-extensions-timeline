@@ -7,6 +7,8 @@
 	"timeline-desc": "<code>&lt;timeline&gt;</code> ٹیگ شامل کریندے ٹائم لائن بݨاوݨ کیتے",
 	"timeline-error-storage": "ٹائم لائن خرابی۔ آؤٹ پٹ فائلاں محفوظ نئیں تھی سڳیاں",
 	"timeline-error-temp": "ٹائم لائن خرابی۔ عارضی فائلاں نئیں بݨ سڳیاں",
+	"timeline-error-size": "ٹائم لائن خرابی۔ ٹائم لائن دا متن $1 {{PLURAL:$1|بائٹ|بائٹاں}} توں وڈا ہے",
+	"timeline-error-time": "ٹائم لائن خرابی۔ صفحے دیاں ٹائم لائناں کُوں بݨاوݨ وچ $1 {{PLURAL:$1|سیکنڈ|سیکنڈاں}} توں ودھ ویلا لڳا",
 	"timeline-error-internal": "ٹائم لائن خرابی۔ رینڈرر اندرونی خرابی دی وجہ توں رک ڳیا: $1",
 	"timeline-error-command": "ٹائم لائن خرابی۔ حکم ہا: $1",
 	"timeline-invalidmap": "EasyTimeline ولوں بݨایا غلط تصویری نقشہ",

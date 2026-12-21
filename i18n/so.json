@@ -7,6 +7,8 @@
 	"timeline-desc": "Ku dar <code>&lt;timeline&gt;</code> calaamad si loo abuuro jadwal waqtiyeedyo",
 	"timeline-error-storage": "Khalad Timeline ah: lama kaydin karo faylasha natiijada",
 	"timeline-error-temp": "Khalad Timeline ah: lama abuurin karo faylal ku-meelgaar ah",
+	"timeline-error-size": "Khalad jadwal-waqtiyeed. Qoraalka jadwal-waqtiyeedku wuu ka weyn yahay $1 {{PLURAL:$1|bayt|baytyada}}",
+	"timeline-error-time": "Khalad jadwal-waqtiyeed. Jadwal waqtiyeedyada bogga waxay qaateen in ka badan $1 {{PLURAL:$1|ilbiriqsi|ilbiriqsiyo}} in la sawiro.",
 	"timeline-error-internal": "Khalad ku yimid jadwalka waqtiga. Soo bandhiguhu wuxuu istaagay sababtoo ah khalad gudaha ah:\n$1",
 	"timeline-error-command": "Khalad Timeline: Amarka la siiyay waa $1",
 	"timeline-invalidmap": "Khariidad sawireed aan sax ahayn ayaa laga soo saaray Jadwalka fudud",
