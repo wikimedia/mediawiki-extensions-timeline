@@ -8,6 +8,8 @@
 	"timeline-desc": "Engade a etiqueta <code>&lt;timeline&gt;</code> para crear liñas do tempo",
 	"timeline-error-storage": "Erro da liña do tempo. Non se puideron almacenar os ficheiros de saída",
 	"timeline-error-temp": "Erro da liña do tempo. Non se puideron crear os ficheiros temporais",
+	"timeline-error-size": "Erro da liña do tempo. O texto da liña do tempo supera {{PLURAL:$1|un byte|$1 bytes}}",
+	"timeline-error-time": "Erro da liña do tempo. As liñas do tempo da páxina tardaron máis {{PLURAL:$1|dun segundo|de $1 segundos}} en debuxarse",
 	"timeline-error-internal": "Erro da liña do tempo. O renderizador parou debido a un erro interno:\n$1",
 	"timeline-error-command": "Erro da liña do tempo. O comando foi: $1",
 	"timeline-invalidmap": "Mapa de imaxe non válido xerado por EasyTimeline",
