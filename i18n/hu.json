@@ -4,12 +4,18 @@
 			"Dani",
 			"Glanthor Reviol",
 			"Hanna Tardos",
-			"Tacsipacsi"
+			"Tacsipacsi",
+			"Dj"
 		]
 	},
 	"timeline-desc": "Idővonal készítése a <code>&lt;timeline&gt;</code> tag segítségével",
+	"timeline-error-storage": "Idővonal hiba. Nem sikerült menteni a kimeneti fájlokat.",
+	"timeline-error-temp": "Idővonal hiba. Nem sikerült létrehozni az ideiglenes fájlokat.",
+	"timeline-error-command": "Idővonal hiba. A végrehajtott parancs: $1",
 	"timeline-invalidmap": "Az EasyTimeline érvénytelen image mapet generált",
-	"timeline-tracking-category": "Idővonalat használó lapok",
+	"timeline-tracking-category": "Az EasyTimeline kiterjesztést használó lapok",
+	"timeline-tracking-category-desc": "A lap tartalmaz egy <code>&lt;timeline&gt;</code> címkét.",
 	"timeline-readerr": "A(z) $1 fájl olvasása sikertelen.",
+	"timeline-compilererr": "Nem sikerült lefordítani az EasyTimeline bemenetét:\n$1",
 	"timeline-rsvg-error": "SVG PNG-vé konvertálása sikertelen: $1"
 }
